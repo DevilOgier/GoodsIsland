@@ -103,8 +103,26 @@ export default function Cabinet({
   }, [load]);
   useEffect(() => {
     if (!data?.jobs.some((j) => ['QUEUED', 'RUNNING'].includes(j.status))) return;
-    const interval = setInterval(() => void load(), 2500);
-    return () => clearInterval(interval);
+    const c = new AbortController();
+    let pending = false;
+    const interval = setInterval(async () => {
+      if (document.hidden || pending) return;
+      pending = true;
+      try {
+        const res = await fetch('/api/images/jobs', { signal: c.signal, cache: 'no-store' });
+        if (!res.ok) return;
+        const states: Record<string, string> = await res.json();
+        if (!c.signal.aborted && data.jobs.some((j) => states[j.id] !== j.status)) await load();
+      } catch {
+        /* A regular refresh also catches completed jobs. */
+      } finally {
+        pending = false;
+      }
+    }, 2500);
+    return () => {
+      clearInterval(interval);
+      c.abort();
+    };
   }, [data, load]);
   useEffect(() => {
     const refresh = () => {
@@ -269,7 +287,7 @@ export default function Cabinet({
   const filtered = all.filter(
     (p) =>
       (!q ||
-        (p.name + p.series.name + p.series.character.name)
+        (p.name + p.appearanceKey + p.series.name + p.series.character.name)
           .toLowerCase()
           .includes(q.toLowerCase())) &&
       (!ip || p.series.character.ipId === ip) &&
@@ -601,7 +619,9 @@ export default function Cabinet({
     } else if (path.startsWith('/posters'))
       content = (
         <PosterEditor
-          key={searchParams.toString()}
+          key={user.id + searchParams.toString()}
+          userId={user.id}
+          selection={searchParams.get('selection') ?? undefined}
           data={data}
           onSaved={load}
           source={searchParams.get('source') ?? undefined}
@@ -612,6 +632,7 @@ export default function Cabinet({
     else if (path === '/admin')
       content = (
         <AdminPage
+          reload={load}
           data={data}
           products={filtered}
           tab={adminTab}

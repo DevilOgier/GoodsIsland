@@ -1,4 +1,5 @@
 'use client';
+import { catalogCaption } from '@/domain/catalog-batch';
 import { useMemo, useRef, useState, useEffect } from 'react';
 import { Download } from 'lucide-react';
 import type { Product } from '../types';
@@ -70,9 +71,15 @@ function ExportDialog({
         if (result.status === 'ready') {
           setDownload(result.url);
           setStatus(
-            '远端长图已就绪 · 更新于 ' + new Date(result.generatedAt).toLocaleString('zh-CN'),
+            (result.error
+              ? '更新失败，仍可下载上版 · '
+              : result.refreshing
+                ? '正在更新，可先下载上版 · '
+                : '远端长图已就绪 · 更新于 ') +
+              new Date(result.generatedAt).toLocaleString('zh-CN'),
           );
           setBusy(false);
+          if (result.refreshing) timer = setTimeout(poll, 3000);
         } else if (result.status === 'failed') {
           setStatus(result.error + '，后台会自动重试。');
           setBusy(false);
@@ -119,7 +126,7 @@ function ExportDialog({
   const items = pages[0] ?? [];
   const preview = renderCatalogSheet(
     items.map((p) => ({
-      name: p.name,
+      name: catalogCaption(p),
       date: p.releaseDate,
       image:
         p.thumbnailId || p.originalId
@@ -174,7 +181,11 @@ function ExportDialog({
         setDownload(result.url);
         setBusy(false);
         setStatus(
-          '远端长图已就绪 · 更新于 ' + new Date(result.generatedAt).toLocaleString('zh-CN'),
+          (result.error
+            ? '更新失败，仍可下载上版 · '
+            : result.refreshing
+              ? '正在更新，可先下载上版 · '
+              : '远端长图已就绪 · 更新于 ') + new Date(result.generatedAt).toLocaleString('zh-CN'),
         );
       } else setStatus('后台正在生成长图，可以关闭窗口，稍后再来下载。');
     } catch (error) {
@@ -253,11 +264,11 @@ function ExportDialog({
                 reset();
               }}
             />
-            显示发售日期
+            显示出现日期
           </label>
         </fieldset>
         <p className={styles.hint}>
-          沿用当前筛选，按发售时间倒序，共 {items.length} 款，导出为一张长图。
+          沿用当前筛选，按出现时间倒序，共 {items.length} 款，导出为一张长图。
           常用类型和角色图鉴提前生成，每晚北京时间 03:00 检查更新；首次自定义筛选在后台生成后缓存。
           保留原图形状，不自动抠图。
         </p>

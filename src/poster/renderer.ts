@@ -1,3 +1,5 @@
+import { tradeSheet } from './trade-layout';
+import { tradeCards } from './trade-cards';
 import { renderPoster as renderV2, templates as legacyTemplates } from './v2-renderer';
 import { legacyTemplateIds, posterTemplateRegistry, posterTemplates } from './registry';
 import type { PosterData } from './types';
@@ -45,6 +47,8 @@ export function renderPoster(data: PosterData) {
   if (!template || !size) throw new Error('比例或模板无效');
   const options = resolveOptions(template.defaultOptions, data.config);
   const palette = choosePalette(template.palettes, options.palette);
+  if (data.config?.layout === 'sheet') return tradeSheet(data, palette);
+  if (data.config?.layout === 'cards') return tradeCards(data, palette, size[0], size[1]);
   return template.render(data, options, palette, size[0], size[1]);
 }
 

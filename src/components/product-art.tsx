@@ -40,12 +40,18 @@ export default function ProductArt({
   large?: boolean;
   purpose?: 'thumbnail' | 'card' | 'detail';
 }) {
+  const current =
+    product.selectedSource === 'ENHANCED' && product.enhancedId
+      ? product.enhancedId
+      : product.originalId;
+  const thumb =
+    product.thumbnail && product.thumbnail.sourceId !== current ? null : product.thumbnailId;
   const id =
     purpose === 'thumbnail'
-      ? product.thumbnailId || product.originalId
+      ? thumb || current
       : product.selectedSource === 'ENHANCED' && product.enhancedId
         ? product.enhancedId
-        : (purpose !== 'detail' && product.thumbnailId) || product.originalId;
+        : (purpose !== 'detail' && thumb) || product.originalId;
   const image = id ? <ProductImage key={id} id={id} name={product.name} large={large} /> : null;
   if (image) return image;
   const palettes = [

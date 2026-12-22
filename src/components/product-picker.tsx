@@ -38,13 +38,16 @@ export default function ProductPicker({
   onClose,
   allowedIds,
   selectedId,
+  onBatch,
 }: {
   data: Snapshot;
   onSelect: (product: Product) => void;
   onClose: () => void;
   allowedIds?: string[];
   selectedId?: string;
+  onBatch?: (products: Product[]) => void;
 }) {
+  const [picked, setPicked] = useState(new Map<string, Product>());
   const [ip, setIp] = useState('');
   const [character, setCharacter] = useState('');
   const [query, setQuery] = useState('');
@@ -60,7 +63,7 @@ export default function ProductPicker({
       if (product.status !== 'ACTIVE' || (allowed && !allowed.has(product.id))) continue;
       if (ip && product.series.character.ipId !== ip) continue;
       if (character && product.series.characterId !== character) continue;
-      const searchable = `${product.name}${product.series.name}${product.series.character.name}`;
+      const searchable = `${product.name}${product.appearanceKey}${product.series.name}${product.series.character.name}`;
       if (normalizedQuery && !searchable.toLocaleLowerCase('zh-CN').includes(normalizedQuery))
         continue;
       const products = bySeries.get(product.seriesId);
@@ -68,13 +71,24 @@ export default function ProductPicker({
       else bySeries.set(product.seriesId, [product]);
     }
 
-    return data.series.flatMap((series) => {
-      const products = bySeries.get(series.id);
-      return products?.length ? [{ series, products }] : [];
-    });
+    return data.series
+      .flatMap((series) => {
+        const products = bySeries.get(series.id);
+        return products?.length ? [{ series, products }] : [];
+      })
+      .sort((a, b) => compareProductsByReleaseDate(a.products[0], b.products[0]));
   }, [allowedIds, character, data.products, data.series, ip, query]);
 
   const current = groups.find((group) => group.series.id === seriesId);
+  const scope = current?.products ?? groups.flatMap((g) => g.products);
+  const selectedAll = scope.length > 0 && scope.every((p) => picked.has(p.id));
+  function toggle(values: Product[], remove: boolean) {
+    const next = new Map(picked);
+    for (const p of values)
+      if (remove) next.delete(p.id);
+      else next.set(p.id, p);
+    setPicked(next);
+  }
   const pageCount = current ? Math.max(1, Math.ceil(current.products.length / PAGE_SIZE)) : 1;
   const visibleProducts = current
     ? current.products.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -97,7 +111,11 @@ export default function ProductPicker({
           <div>
             <span className="eyebrow">CHOOSE A SERIES, FIND YOUR FAVORITE</span>
             <h2>{current ? current.series.name : '先看看喜欢的系列'}</h2>
-            <p>选择系列，再确认你买到了哪种谷子。</p>
+            <p>
+              {onBatch
+                ? '可跨系列和分页勾选，已选款式会保留。'
+                : '选择系列，再确认你买到了哪种谷子。'}
+            </p>
           </div>
           <button type="button" className="icon-btn" aria-label="关闭选品" onClick={onClose}>
             <X />
@@ -159,6 +177,26 @@ export default function ProductPicker({
             </div>
           </label>
         </div>
+        {onBatch && (
+          <div className="poster-pick-actions">
+            <button
+              type="button"
+              disabled={!scope.length}
+              onClick={() => toggle(scope, selectedAll)}
+            >
+              {selectedAll ? '取消全选' : '全选'}
+              {current ? '本系列' : '筛选结果'} · {scope.length}
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={!picked.size}
+              onClick={() => onBatch([...picked.values()])}
+            >
+              加入 {picked.size} 款
+            </button>
+          </div>
+        )}
         {current ? (
           <>
             <button type="button" className="back-link" onClick={resetSeries}>
@@ -168,16 +206,23 @@ export default function ProductPicker({
               {visibleProducts.map((product) => (
                 <button
                   type="button"
-                  className={`picker-product ${selectedId === product.id ? 'selected' : ''}`}
+                  className={`picker-product ${selectedId === product.id || picked.has(product.id) ? 'selected' : ''}`}
                   key={product.id}
-                  onClick={() => onSelect(product)}
+                  aria-pressed={onBatch ? picked.has(product.id) : undefined}
+                  onClick={() =>
+                    onBatch ? toggle([product], picked.has(product.id)) : onSelect(product)
+                  }
                 >
                   <ProductArt product={product} purpose="thumbnail" />
                   <div>
                     <strong>{product.typeDefinition.name}</strong>
-                    <small>{product.name}</small>
+                    <small>
+                      {product.name}
+                      {product.appearanceKey !== 'default' ? ' · ' + product.appearanceKey : ''}
+                    </small>
                     <span>
-                      选择这一款 <Check size={15} />
+                      {picked.has(product.id) ? '已选中' : '选择这一款'}{' '}
+                      {(!onBatch || picked.has(product.id)) && <Check size={15} />}
                     </span>
                   </div>
                 </button>

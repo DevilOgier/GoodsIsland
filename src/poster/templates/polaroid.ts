@@ -137,7 +137,7 @@ function scrapbookDefs(palette: PosterPalette) {
   return `<pattern id="paper-fibres" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 7H24M4 17H19" stroke="${palette.muted}" stroke-width=".7" opacity=".07"/><circle cx="3" cy="3" r=".8" fill="${palette.primary}" opacity=".08"/></pattern><pattern id="gingham" width="56" height="56" patternUnits="userSpaceOnUse"><rect width="28" height="56" fill="${palette.primary}" opacity=".1"/><rect width="56" height="28" fill="${palette.primary}" opacity=".1"/><rect width="28" height="28" fill="${palette.primary}" opacity=".08"/></pattern><filter id="paper-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#4f4538" flood-opacity=".2"/></filter>`;
 }
 
-function background(width: number, height: number, palette: PosterPalette) {
+export function background(width: number, height: number, palette: PosterPalette) {
   const p = palette;
   const daisy = (x: number, y: number, s: number, angle = 0) =>
     `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${s})">${Array.from({ length: 8 }, (_, i) => `<ellipse cy="-12" rx="5.7" ry="11" fill="${p.surface}" stroke="#d9cbb2" stroke-width=".6" transform="rotate(${i * 45})"/>`).join('')}<circle r="6" fill="#c7aa73"/><circle cx="-1" cy="-1" r="3.5" fill="#e9d293"/></g>`;

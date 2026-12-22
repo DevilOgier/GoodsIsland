@@ -14,7 +14,7 @@ import {
   fit,
   finishStationery,
 } from './stationery-primitives';
-function stamp(x: number, y: number, r = 46) {
+export function stamp(x: number, y: number, r = 46) {
   return (
     '<g transform="rotate(-16 ' +
     x +

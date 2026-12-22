@@ -23,11 +23,19 @@ export function TemplateSelector({
     <section className="poster-format-controls">
       <h3>03 / 选择画布比例</h3>
       <div className="ratio-options" aria-label="画布比例">
+        <button
+          type="button"
+          aria-pressed={config.layout === 'sheet'}
+          className={config.layout === 'sheet' ? 'selected' : ''}
+          onClick={() => onConfigChange({ ...config, layout: 'sheet' })}
+        >
+          长图
+        </button>
         {Object.keys(ratios).map((item) => (
           <button
             type="button"
-            aria-pressed={ratio === item}
-            className={ratio === item ? 'selected' : ''}
+            aria-pressed={config.layout !== 'sheet' && ratio === item}
+            className={config.layout !== 'sheet' && ratio === item ? 'selected' : ''}
             key={item}
             onClick={() => onRatioChange(item)}
           >

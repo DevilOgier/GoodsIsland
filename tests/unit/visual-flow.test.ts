@@ -77,11 +77,11 @@ test('心愿只带入未收数量，出物只带入剩余挂出，不修改源�
   assert.equal(wanted.items.length, 1);
   assert.equal(wanted.items[0].quantity, 3);
   assert.equal(wanted.items[0].price, '28.00');
-  assert.equal(wanted.items[0].note, '只收无伤');
+  assert.equal(wanted.items[0].note, '', '不公开私人笔记');
   assert.equal(wanted.assets.p, 'original');
   assert.equal(sale.type, 'SALE');
   assert.equal(sale.items[0].quantity, 2);
   assert.equal(sale.items[0].price, '35.00');
-  assert.equal(sale.items[0].note, '可合邮');
+  assert.equal(sale.items[0].note, '', '不公开私人笔记');
   assert.equal(JSON.stringify(data), before);
 });

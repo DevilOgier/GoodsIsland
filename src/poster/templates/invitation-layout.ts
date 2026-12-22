@@ -41,7 +41,7 @@ export function invitationPlacements(count: number, w: number, h: number): Box[]
   }));
 }
 
-function arch(x: number, y: number, w: number, h: number) {
+export function arch(x: number, y: number, w: number, h: number) {
   const crown = Math.min(h * 0.32, w * 0.45),
     cut = Math.min(20, w * 0.05);
   return (
@@ -86,7 +86,7 @@ function arch(x: number, y: number, w: number, h: number) {
     'Z'
   );
 }
-function ornament(x: number, y: number, size: number, color: string) {
+export function ornament(x: number, y: number, size: number, color: string) {
   return (
     '<g transform="translate(' +
     x +

@@ -4,6 +4,8 @@ export type PosterPriceStyle = 'PRICE_PROMINENT' | 'PRICE_NORMAL' | 'PRICE_HIDDE
 
 export type PosterItemData = {
   productId: string;
+  caption?: string;
+  listingId?: string;
   name: string;
   quantity: number;
   price: string;
@@ -18,6 +20,8 @@ export type PosterRenderOptions = {
   density: PosterDensity;
   priceStyle: PosterPriceStyle;
   showNote: boolean;
+  layout?: 'sheet' | 'cards';
+  message?: string;
 };
 
 export type PosterData = {
@@ -27,6 +31,9 @@ export type PosterData = {
   template: string;
   items: PosterItemData[];
   version?: number;
+  offset?: number;
+  page?: number;
+  pageCount?: number;
   config?: Partial<PosterRenderOptions>;
 };
 

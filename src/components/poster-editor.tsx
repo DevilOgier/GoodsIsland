@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Palette, Plus, Save } from 'lucide-react';
-import type { Snapshot } from './types';
+import type { Product, Snapshot } from './types';
 import { posterImageTargets, renderPoster, templates } from '@/poster/renderer';
 import type { PosterData, PosterItemData } from '@/poster/renderer';
 import {
-  assetData,
+  clearPosterCache,
   cachePosterExport,
   embedPosterFonts,
   getCachedPosterExport,
@@ -16,57 +16,90 @@ import {
 } from '@/poster/assets';
 import { preparePreviewFonts } from '@/poster/preview-fonts';
 import { posterTemplateRegistry, posterTemplates } from '@/poster/registry';
-import type { PosterRenderOptions } from '@/poster/types';
+import type { PosterRenderOptions, PosterType } from '@/poster/types';
 import { resolveOptions } from '@/poster/utils';
-import { posterPrefill } from '@/domain/poster-prefill';
+import { makePosterItem, posterPrefill } from '@/domain/poster-prefill';
 import ProductPicker from './product-picker';
 import { TemplateSelector } from './poster/template-selector';
 import { PosterPreview } from './poster/poster-preview';
 import { PosterItemList } from './poster/poster-item-list';
 
-function exportAssetId(product: Snapshot['products'][number]) {
-  return product.selectedSource === 'ENHANCED' && product.enhancedId
-    ? product.enhancedId
-    : product.originalId || undefined;
-}
+import { MAX_SELECTION, previewUrl, refreshItems, tradePages, validateTrade } from '@/poster/trade';
+import { requiresSheet } from '@/poster/trade-cards';
+import '../styles/trade.css';
 
-async function loadPreview(item: PosterItemData) {
-  if (!item.previewAssetId) return item;
-  try {
-    return { ...item, image: await assetData(item.previewAssetId) };
-  } catch {
-    return item;
-  }
-}
-
-const exportPixelRatio = 2;
-
-function posterExportKey(format: 'png' | 'jpeg', data: PosterData) {
-  return JSON.stringify({
-    format,
-    title: data.title,
-    type: data.type,
-    ratio: data.ratio,
-    template: data.template,
-    version: data.version,
-    config: data.config,
-    items: data.items.map(({ productId, name, quantity, price, note, exportAssetId }) => ({
-      productId,
-      name,
-      quantity,
-      price,
-      note,
-      exportAssetId,
-    })),
-  });
-}
-
-function downloadPoster(blob: Blob, format: 'png' | 'jpeg', type: 'SALE' | 'WANTED') {
+function downloadPoster(blob: Blob, format: 'png' | 'jpeg', type: 'SALE' | 'WANTED', page: number) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = `谷屿-${type === 'SALE' ? '出物' : '收物'}.${format === 'jpeg' ? 'jpg' : format}`;
+  link.download = `谷屿-${type === 'SALE' ? '出物' : '收物'}${page ? '-' + page : ''}.${format === 'jpeg' ? 'jpg' : format}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+type Draft = PosterData & {
+  config: PosterRenderOptions;
+  automatic?: boolean;
+  historical?: boolean;
+  selectionKey?: string;
+  restored?: boolean;
+};
+function blank(type: PosterType, items: PosterItemData[] = []): Draft {
+  return {
+    title: type === 'WANTED' ? '收一些心动收藏' : '出一些心动收藏',
+    type,
+    items,
+    version: 3,
+    template: 'polaroid',
+    ratio: '1:1',
+    automatic: true,
+    config: { ...posterTemplates[0].defaultOptions, layout: items.length > 4 ? 'sheet' : 'cards' },
+  };
+}
+function groupTitle(data: Snapshot, items: PosterItemData[], type: PosterType): Partial<Draft> {
+  const byId = new Map(data.products.map((p) => [p.id, p]));
+  const first = byId.get(items[0]?.productId);
+  if (!first) return {};
+  const same = items.every((i) => {
+    const p = byId.get(i.productId);
+    return (
+      p?.series.characterId === first.series.characterId && p?.productType === first.productType
+    );
+  });
+  const title =
+    (type === 'SALE' ? '出 · ' : '收 · ') + first.series.character.name + first.typeDefinition.name;
+  const shorten = same && title.length <= 24;
+  return {
+    title: shorten ? title : undefined,
+    items: items.map((i) => {
+      const p = byId.get(i.productId);
+      if (!p) return i;
+      const variant = p.appearanceKey !== 'default' ? ' · ' + p.appearanceKey : '';
+      return { ...i, caption: shorten ? p.series.name + variant : p.name + variant };
+    }),
+  };
+}
+function restore(key: string, type: PosterType) {
+  try {
+    const raw = localStorage.getItem(key + type);
+    if (raw) {
+      const draft = JSON.parse(raw) as Draft;
+      if (
+        draft.type === type &&
+        Array.isArray(draft.items) &&
+        posterTemplateRegistry.has(draft.template) &&
+        draft.config
+      )
+        return draft;
+    }
+  } catch {}
+  return blank(type);
+}
+function readSelection(key: string) {
+  try {
+    return /^selection-\d+$/.test(key) ? (sessionStorage.getItem(key) ?? '') : '';
+  } catch {
+    return '';
+  }
 }
 
 export default function PosterEditor({
@@ -74,181 +107,181 @@ export default function PosterEditor({
   onSaved,
   source,
   sourceId,
+  userId,
+  selection,
 }: {
   data: Snapshot;
   onSaved: () => Promise<void>;
   source?: string;
   sourceId?: string;
+  selection?: string;
+  userId: string;
 }) {
-  const [initial] = useState(() => posterPrefill(data, source, sourceId));
-  const [type, setType] = useState<'SALE' | 'WANTED'>(initial.type);
-  const [version, setVersion] = useState(3);
-  const [picking, setPicking] = useState(false);
-  const [previewLoading, setPreviewLoading] = useState(
-    initial.items.some((item) => Boolean(item.previewAssetId)),
-  );
-  const [title, setTitle] = useState(initial.title);
-  const [ratio, setRatio] = useState('1:1');
-  const [template, setTemplate] = useState('polaroid');
-  const [config, setConfig] = useState<PosterRenderOptions>({
-    ...posterTemplates[0].defaultOptions,
+  const storageKey = 'goodsisland.trade.v1.' + userId + '.';
+  // Direct links (e.g. one listing) have no selection ID. Remember this navigation
+  // on its history entry, so a reload doesn't replace edits with the original order.
+  const [entry] = useState<string | undefined>(() => {
+    if (!source || selection || typeof window === 'undefined') return selection;
+    const previous = window.history.state?.tradeEntry;
+    return previous?.url === window.location.href && previous?.userId === userId
+      ? previous.key
+      : 'direct-' + Date.now();
   });
-  const [items, setItems] = useState<PosterItemData[]>(initial.items);
-  const [status, setStatus] = useState('');
+  useEffect(() => {
+    if (source && entry && !selection) {
+      window.history.replaceState(
+        {
+          ...window.history.state,
+          tradeEntry: { key: entry, url: window.location.href, userId },
+        },
+        '',
+      );
+    }
+  }, [source, entry, selection, userId]);
+  const [drafts, setDrafts] = useState(() => {
+    const loaded = { SALE: restore(storageKey, 'SALE'), WANTED: restore(storageKey, 'WANTED') };
+    if (source) {
+      const pre = posterPrefill(data, source, selection ? readSelection(selection) : sourceId);
+      if (!entry || loaded[pre.type].selectionKey !== entry) {
+        const picked = blank(pre.type, pre.items);
+        picked.selectionKey = entry;
+        if (pre.items.length) {
+          const common = groupTitle(data, pre.items, pre.type);
+          picked.title = common.title ?? picked.title;
+          picked.items = common.items ?? pre.items;
+        }
+        if (requiresSheet(picked)) picked.config.layout = 'sheet';
+        if (pre.items.length > 0 || !loaded[pre.type].items.length) loaded[pre.type] = picked;
+        else loaded[pre.type].restored = true;
+      }
+    }
+    return loaded;
+  });
+  const [type, setType] = useState<PosterType>(
+    source === 'wanted' || source === 'catalog' ? 'WANTED' : 'SALE',
+  );
+  const draft = drafts[type];
+  const { title, items, template, config, ratio, historical } = draft;
+  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const [currentPage, setPage] = useState(0);
   const [fontState, setFontState] = useState({ key: '', error: '' });
   const [fontRetry, setFontRetry] = useState(0);
-
-  const productMap = useMemo(
-    () => new Map(data.products.map((product) => [product.id, product])),
-    [data.products],
-  );
-  const availableInventoryIds = useMemo(
-    () =>
-      new Set(
-        data.inventory
-          .filter((inventory) => inventory.currentQuantity > 0)
-          .map((inventory) => inventory.productId),
-      ),
-    [data.inventory],
-  );
-  const products = useMemo(
-    () =>
-      data.products.filter((product) => type === 'WANTED' || availableInventoryIds.has(product.id)),
-    [availableInventoryIds, data.products, type],
-  );
-  const allowedIds = useMemo(() => {
-    const selected = new Set(items.map((item) => item.productId));
-    return products.filter((product) => !selected.has(product.id)).map((product) => product.id);
-  }, [items, products]);
-
+  const [stored, setStored] = useState(true);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => () => clearPosterCache(), [userId]);
+  useEffect(() => {
+    if (
+      historical ||
+      draft.restored ||
+      !draft.config.layout ||
+      (selection && !draft.items.length && !readSelection(selection))
+    )
+      return;
+    try {
+      localStorage.setItem(storageKey + type, JSON.stringify(draft));
+    } catch {
+      queueMicrotask(() => setStored(false));
+    }
+  }, [storageKey, draft, type, historical, selection]);
+  function change(patch: Partial<Draft>) {
+    setStatus('');
+    setDrafts((d) => {
+      const curr = d[type];
+      const next = { ...curr, ...patch, historical: false, restored: false };
+      if (patch.title !== undefined && curr.title !== patch.title && !patch.items) {
+        const byId = new Map(data.products.map((p) => [p.id, p]));
+        next.items = curr.items.map((i) => {
+          const p = byId.get(i.productId);
+          return p ? { ...i, caption: makePosterItem(p).caption } : i;
+        });
+      }
+      if (!curr.config.layout) {
+        const target = posterTemplateRegistry.get(next.template) ?? posterTemplates[0];
+        next.template = target.id;
+        next.version = 3;
+        next.config = {
+          ...target.defaultOptions,
+          ...patch.config,
+          layout: patch.config?.layout ?? 'cards',
+        };
+        next.automatic = !patch.config?.layout;
+      }
+      if (next.automatic)
+        next.config = {
+          ...next.config,
+          layout: next.items.length > 4 || requiresSheet(next) ? 'sheet' : 'cards',
+        };
+      return { ...d, [type]: next };
+    });
+  }
+  const selected = new Set(items.map((i) => i.productId));
+  const held = new Set(data.inventory.filter((i) => i.currentQuantity > 0).map((i) => i.productId));
+  const allowedIds = data.products
+    .filter((p) => !selected.has(p.id) && (type === 'WANTED' || held.has(p.id)))
+    .map((p) => p.id);
+  function add(values: Product[]) {
+    if (items.length + values.length > MAX_SELECTION) {
+      setStatus('一次最多 200 款，请缩小选择范围');
+      setPicking(false);
+      return;
+    }
+    const added = [...items, ...values.map(makePosterItem)];
+    const common = groupTitle(data, added, type);
+    const generated = title === blank(type).title || title === groupTitle(data, items, type).title;
+    change(
+      generated
+        ? { ...common, items: common.items ?? added, title: common.title ?? blank(type).title }
+        : { items: added },
+    );
+    setPicking(false);
+  }
+  const pages = useMemo(() => tradePages(draft), [draft]);
+  const page = Math.min(currentPage, pages.length - 1);
   const rendered = useMemo(() => {
     try {
+      const current = pages[page];
       return {
-        svg: renderPoster({ title, type, ratio, template, items, version, config }),
+        svg: renderPoster({
+          ...current,
+          items: current.items.map((i) => ({ ...i, image: previewUrl(i) })),
+        }),
         error: '',
       };
     } catch (error) {
-      return { svg: '', error: (error as Error).message };
+      return { svg: '', error: items.length ? (error as Error).message : '从喜欢的系列里挑几款吧' };
     }
-  }, [config, items, ratio, template, title, type, version]);
-
-  const fontText = rendered.svg.replace(/<[^>]*>/g, '');
+  }, [pages, page, items.length]);
+  const fontText = useMemo(() => rendered.svg.replace(/<[^>]*>/g, ''), [rendered.svg]);
   const fontKey = template + '|' + fontText;
-  const posterFontReady = fontState.key === fontKey && !fontState.error;
+  const needsSheet = config.layout === 'cards' && requiresSheet(draft);
+  const blocked = busy || !rendered.svg || !title.trim() || needsSheet;
   useEffect(() => {
     let cancelled = false;
     const roles = posterTemplateRegistry.get(template)?.previewFonts ?? ['sans'];
-    preparePreviewFonts(roles, fontText, template, () => {
+    const ready = () => {
       if (!cancelled) setFontState({ key: fontKey, error: '' });
-    })
-      .then(() => {
-        if (!cancelled) setFontState({ key: fontKey, error: '' });
-      })
-      .catch((error: Error) => {
-        if (!cancelled) setFontState({ key: fontKey, error: error.message });
+    };
+    if (fontText)
+      void preparePreviewFonts(roles, fontText, template, ready).catch((e: Error) => {
+        if (!cancelled) setFontState({ key: fontKey, error: e.message });
       });
     return () => {
       cancelled = true;
     };
-  }, [template, fontText, fontKey, fontRetry]);
-
-  const exportData = useMemo<PosterData>(
-    () => ({
-      title,
-      type,
-      ratio,
-      template,
-      version,
-      config,
-      items: items.map((item) => ({ ...item, image: undefined })),
-    }),
-    [config, items, ratio, template, title, type, version],
-  );
-  const exportAssetPlan = useMemo(() => {
-    if (!exportData.items.length || rendered.error) return [];
-    const targets = posterImageTargets(exportData);
-    return exportData.items.flatMap((item) => {
-      const target = targets.get(item.productId);
-      return item.exportAssetId && target ? [{ item, target }] : [];
+  }, [fontKey, fontText, template, fontRetry]);
+  async function getLiveTrade(selectedItems = items) {
+    if (selectedItems.length > 500) throw Error('超过 500 款，请缩小范围');
+    const response = await fetch('/api/posters/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, ids: selectedItems.map((i) => i.productId) }),
     });
-  }, [exportData, rendered.error]);
-
-  useEffect(() => {
-    if (!exportAssetPlan.length) return;
-    let cancelled = false;
-    let idleId: number | undefined;
-    const prepare = () => {
-      if (cancelled) return;
-      void mapWithConcurrency(exportAssetPlan, 2, async ({ item, target }) => {
-        if (cancelled || !item.exportAssetId) return;
-        await getExportImage(
-          item.exportAssetId,
-          target.displayWidth,
-          target.displayHeight,
-          exportPixelRatio,
-        );
-      }).catch(() => undefined);
-    };
-    const timeoutId = window.setTimeout(() => {
-      if ('requestIdleCallback' in window) {
-        idleId = window.requestIdleCallback(prepare, { timeout: 1500 });
-      } else {
-        prepare();
-      }
-    }, 350);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeoutId);
-      if (idleId !== undefined) window.cancelIdleCallback(idleId);
-    };
-  }, [exportAssetPlan]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!initial.items.some((item) => item.previewAssetId)) return;
-    Promise.all(initial.items.map(loadPreview))
-      .then((loaded) => {
-        if (!cancelled) setItems(loaded);
-      })
-      .finally(() => {
-        if (!cancelled) setPreviewLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [initial]);
-
-  function add(productId: string) {
-    if (!productId || items.some((item) => item.productId === productId)) return;
-    const product = productMap.get(productId);
-    if (!product) return;
-
-    setStatus('');
-    const item: PosterItemData = {
-      productId,
-      name: product.name,
-      quantity: 1,
-      price: '',
-      note: '',
-      previewAssetId: product.thumbnailId || product.originalId || undefined,
-      exportAssetId: exportAssetId(product),
-    };
-    setItems((current) =>
-      current.some((value) => value.productId === productId) ? current : [...current, item],
-    );
-
-    if (item.previewAssetId) {
-      void loadPreview(item).then((loaded) => {
-        setItems((current) =>
-          current.map((value) =>
-            value.productId === productId ? { ...value, image: loaded.image } : value,
-          ),
-        );
-      });
-    }
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error);
+    return result as Pick<Snapshot, 'products' | 'inventory' | 'listings' | 'wanted'>;
   }
-
   async function exportImage(format: 'png' | 'jpeg') {
     setBusy(true);
     setStatus('正在准备导出图片...');
@@ -267,11 +300,14 @@ export default function PosterEditor({
     };
     let cacheHit = false;
     try {
-      const cacheKey = posterExportKey(format, exportData);
+      const exportData = pages[page];
+      const live = await getLiveTrade(exportData.items);
+      validateTrade(exportData, live, historical);
+      const cacheKey = JSON.stringify([userId, format, exportData]);
       const cachedPoster = getCachedPosterExport(cacheKey);
       if (cachedPoster) {
         cacheHit = true;
-        downloadPoster(cachedPoster, format, type);
+        downloadPoster(cachedPoster, format, type, pages.length > 1 ? page + 1 : 0);
         setStatus('海报已导出');
         return;
       }
@@ -281,15 +317,15 @@ export default function PosterEditor({
       const targets = posterImageTargets(exportData);
       const imageStart = performance.now();
       const imagesPromise = mapWithConcurrency(exportData.items, 2, async (item) => {
-        if (!item.exportAssetId) return { item: { ...item, image: undefined }, metrics: null };
+        if (!item.exportAssetId) throw Error(item.name + ' 缺图');
         const target = targets.get(item.productId);
-        if (!target) return { item: { ...item, image: undefined }, metrics: null };
+        if (!target) throw Error('无法计算素材位置');
         try {
           const prepared = await getExportImage(
             item.exportAssetId,
             target.displayWidth,
             target.displayHeight,
-            exportPixelRatio,
+            exportData.config?.layout === 'sheet' ? 1.5 : 2,
           );
           return { item: { ...item, image: prepared.dataUrl }, metrics: prepared.metrics };
         } catch {
@@ -356,7 +392,7 @@ export default function PosterEditor({
         canvas.width = 1;
         canvas.height = 1;
         cachePosterExport(cacheKey, blob);
-        downloadPoster(blob, format, type);
+        downloadPoster(blob, format, type, pages.length > 1 ? page + 1 : 0);
         setStatus('海报已导出');
       } finally {
         URL.revokeObjectURL(url);
@@ -372,201 +408,297 @@ export default function PosterEditor({
     }
   }
 
-  async function loadSavedPoster(poster: Snapshot['posters'][number]) {
-    setType(poster.type as 'SALE' | 'WANTED');
-    setTitle(poster.title);
-    setRatio(poster.ratio);
-    setTemplate(poster.template.key);
-    setVersion(poster.template.version);
-    const nextTemplate = posterTemplateRegistry.get(poster.template.key);
-    if (nextTemplate) {
-      setConfig(
-        resolveOptions(
-          nextTemplate.defaultOptions,
-          poster.templateConfig as Partial<PosterRenderOptions>,
-        ),
-      );
+  async function save() {
+    setBusy(true);
+    try {
+      if (items.length > MAX_SELECTION) throw Error('作品集每份最多 200 款，请缩小选择范围');
+      validateTrade(draft, data);
+      const response = await fetch('/api/posters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          type,
+          items,
+          ratio,
+          template,
+          templateConfig: config,
+          templateVersion: draft.version,
+          userId,
+        }),
+      });
+      const res = await response.json();
+      if (!response.ok) throw Error(res.error);
+      await onSaved();
+      setStatus('已保存整份清单，共 ' + items.length + ' 款');
+    } catch (e) {
+      setStatus((e as Error).message);
+    } finally {
+      setBusy(false);
     }
-    setStatus('');
-
-    const baseItems: PosterItemData[] = poster.items.map((item) => {
-      const product = productMap.get(item.productId);
-      return {
-        productId: item.productId,
-        name: (item.productSnapshot as { name: string }).name,
-        quantity: item.quantity,
-        price: item.price ?? '',
-        note: item.note,
-        previewAssetId: product?.thumbnailId || product?.originalId || undefined,
-        exportAssetId: item.imageAssetId || (product ? exportAssetId(product) : undefined),
-      };
-    });
-    setItems(baseItems);
-    setPreviewLoading(baseItems.some((item) => Boolean(item.previewAssetId)));
-    const loaded = await Promise.all(baseItems.map(loadPreview));
-    setItems(loaded);
-    setPreviewLoading(false);
   }
-
+  async function sync() {
+    setBusy(true);
+    try {
+      const live = await getLiveTrade();
+      const updated = refreshItems(items, type, live);
+      change({ items: updated });
+      setRevision((n) => n + 1);
+      setStatus('已更新图片和数量，移除 ' + (items.length - updated.length) + ' 款失效商品');
+    } catch (e) {
+      setStatus((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function copyList() {
+    const message = [
+      title,
+      config.message,
+      ...items.map((i, n) =>
+        [
+          String(n + 1).padStart(2, '0'),
+          i.caption || i.name,
+          (type === 'SALE' ? '余 ' : '求 ') + i.quantity,
+          config.priceStyle === 'PRICE_HIDDEN'
+            ? ''
+            : i.price
+              ? (type === 'SALE' ? '¥' : '心理价 ¥') + i.price
+              : type === 'SALE'
+                ? '欢迎询价'
+                : '欢迎带价',
+          config.showNote === false ? '' : i.note,
+        ]
+          .filter(Boolean)
+          .join('　'),
+      ),
+    ]
+      .filter(Boolean)
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(message);
+      setStatus('已复制公开清单');
+    } catch {
+      window.prompt('复制清单', message);
+    }
+  }
+  function open(p: Snapshot['posters'][number]) {
+    const conf = (p.templateConfig ?? {}) as Partial<PosterRenderOptions>;
+    const defaults =
+      posterTemplateRegistry.get(p.template.key)?.defaultOptions ??
+      posterTemplates[0].defaultOptions;
+    const next: Draft = {
+      type: p.type as PosterType,
+      title: p.title,
+      ratio: p.ratio,
+      version: p.template.version,
+      template: p.template.key,
+      historical: true,
+      config: { ...resolveOptions(defaults, conf), layout: conf?.layout, message: conf?.message },
+      items: [...p.items]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((i) => {
+          const snap = i.productSnapshot as { name: string; caption?: string; listingId?: string };
+          return {
+            name: snap.name,
+            caption: snap.caption,
+            listingId: snap.listingId,
+            productId: i.productId,
+            quantity: i.quantity,
+            price: i.price ?? '',
+            note: i.note,
+            exportAssetId: i.imageAssetId ?? undefined,
+          };
+        }),
+    };
+    setDrafts((d) => ({ ...d, [next.type]: next }));
+    setPage(0);
+    setType(next.type);
+    setStatus('正在查看原作品，库存可能已变化。编辑前可同步最新资料。');
+    setRevision((n) => n + 1);
+  }
   return (
     <>
       <div className="page-intro">
-        <span className="eyebrow">MADE WITH LITTLE JOYS</span>
+        <span className="eyebrow">GOODS ISLAND　/　STUDIO</span>
         <h1>
-          海报工坊 <Palette size={28} />
+          海报工坊 <Palette size={27} />
         </h1>
-        <p>选几件喜欢，做一张属于你的收出物图。</p>
+        <p>选好谷子，写下这次的收出条件。</p>
       </div>
-      <div className="poster-workspace">
-        <section className="poster-settings">
+      <div className="poster-workspace trade-studio">
+        <fieldset className="poster-settings" disabled={busy}>
           <h3>01 / 想做哪一种？</h3>
           <div className="segmented">
-            <button
-              className={type === 'SALE' ? 'selected' : ''}
-              onClick={() => {
-                setType('SALE');
-                setTitle('出一些心动收藏');
-                setItems([]);
-              }}
-            >
-              出物图
-            </button>
-            <button
-              className={type === 'WANTED' ? 'selected' : ''}
-              onClick={() => {
-                setType('WANTED');
-                setTitle('收一些心动收藏');
-                setItems([]);
-              }}
-            >
-              收物图
-            </button>
+            {(['SALE', 'WANTED'] as const).map((k) => (
+              <button
+                type="button"
+                key={k}
+                aria-pressed={type === k}
+                className={type === k ? 'selected' : ''}
+                onClick={() => {
+                  if (k !== type) {
+                    setType(k);
+                    setStatus('');
+                    setPage(0);
+                  }
+                }}
+              >
+                {k === 'SALE' ? '出物图' : '收物图'}
+              </button>
+            ))}
           </div>
           <label>
             海报标题
             <input
-              maxLength={24}
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              maxLength={24}
+              onChange={(e) => change({ title: e.target.value })}
             />
           </label>
+          <label>
+            全图说明
+            <input
+              value={config.message ?? ''}
+              placeholder="选填，例如邮费另计，可合并"
+              maxLength={80}
+              onChange={(e) => change({ config: { ...config, message: e.target.value } })}
+            />
+          </label>
+          <small>
+            {stored
+              ? '按账号保存在此设备，收物和出物各保留一份草稿'
+              : '本机暂时不能保存草稿，请保存到作品集'}
+          </small>
           <h3>02 / 放进你的喜欢</h3>
-          <button className="poster-picker-button" onClick={() => setPicking(true)}>
-            <Plus size={16} /> 从系列图鉴添加
+          <button type="button" className="poster-picker-button" onClick={() => setPicking(true)}>
+            <Plus size={16} /> 从系列图鉴多选
           </button>
-          {source && (
-            <p className="notice">
-              已带入{source === 'wanted' ? '未收齐心愿' : '剩余挂出'}
-              的商品、数量、价格和备注，可以继续编辑。
-            </p>
+          {draft.restored ? (
+            <p role="status">本次选择已失效或没有可用款式，当前显示上次的草稿。</p>
+          ) : (
+            source && <p className="muted">仅带入可用款式，私人笔记不会公开。</p>
           )}
-          {previewLoading && <p className="muted">正在准备预览缩略图，不影响继续编辑。</p>}
-          <PosterItemList items={items} onChange={setItems} />
+          <PosterItemList
+            key={type + revision}
+            items={items}
+            wanted={type === 'WANTED'}
+            onChange={(v) => change({ items: v })}
+          />
+          {items.length > 0 && (
+            <div className="trade-actions">
+              <button type="button" onClick={sync}>
+                同步最新图片和余量
+              </button>
+              <button type="button" onClick={copyList}>
+                复制公开清单
+              </button>
+              <a href="#trade-preview">看预览 ↓</a>
+            </div>
+          )}
           <TemplateSelector
             ratio={ratio}
             template={template}
             config={config}
-            onRatioChange={setRatio}
+            onRatioChange={(r) => {
+              change({ ratio: r, automatic: false, config: { ...config, layout: 'cards' } });
+              setPage(0);
+            }}
             onTemplateChange={(key) => {
-              const nextTemplate = posterTemplateRegistry.get(key);
-              if (!nextTemplate) return;
-              setTemplate(key);
-              setConfig({ ...nextTemplate.defaultOptions });
-              setVersion(3);
-            }}
-            onConfigChange={setConfig}
-          />
-          <p className="muted">导出海报不会挂出或扣库存。挂出请在“正在出物”中操作。</p>
-          <button
-            disabled={busy || !rendered.svg}
-            onClick={async () => {
-              setBusy(true);
-              setStatus('');
-              try {
-                const response = await fetch('/api/posters', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    title,
-                    type,
-                    ratio,
-                    template,
-                    templateVersion: version,
-                    templateConfig: config,
-                    items: items.map(({ productId, quantity, price, note }) => ({
-                      productId,
-                      quantity,
-                      price,
-                      note,
-                    })),
-                  }),
+              const t = posterTemplateRegistry.get(key);
+              if (t)
+                change({
+                  template: key,
+                  version: 3,
+                  config: {
+                    ...t.defaultOptions,
+                    message: config.message,
+                    layout: config.layout ?? 'cards',
+                  },
                 });
-                const body = await response.json();
-                if (!response.ok) throw new Error(body.error);
-                await onSaved();
-                setStatus('海报已保存到作品集');
-              } catch (error) {
-                setStatus((error as Error).message);
-              } finally {
-                setBusy(false);
-              }
             }}
-          >
+            onConfigChange={(v) => {
+              change({
+                config: v,
+                automatic: v.palette !== config.palette ? draft.automatic : false,
+              });
+              setPage(0);
+            }}
+          />
+          {config.layout === 'sheet' && <small>按两列生成长图，自动给每一行留足文字空间。</small>}
+          {needsSheet && (
+            <p className="notice">
+              有长款名、长备注或全图说明，请使用长图以保留全部文字。
+              <button onClick={() => change({ config: { ...config, layout: 'sheet' } })}>
+                切换长图
+              </button>
+            </p>
+          )}
+          <p className="muted">生成图片不会挂出、卖出或扣减库存。</p>
+          <button type="button" disabled={blocked || historical} onClick={save}>
             <Save size={16} /> 保存到作品集
           </button>
-        </section>
-        {fontState.key === fontKey && fontState.error && (
-          <button onClick={() => setFontRetry((value) => value + 1)}>重试加载字体</button>
-        )}
-        <PosterPreview
-          key={posterFontReady ? fontKey : 'poster-font-loading'}
-          svg={rendered.svg}
-          error={rendered.error}
-          ratio={ratio}
-          templateLabel={templates[template]?.label ?? '历史模板'}
-          status={
-            status ||
-            (!posterFontReady && fontText
-              ? fontState.key === fontKey && fontState.error
-                ? fontState.error
-                : '字体正在后台加载，可以继续编辑。'
-              : '')
-          }
-        >
-          <button
-            className="primary"
-            disabled={busy || !rendered.svg}
-            onClick={() => exportImage('png')}
+        </fieldset>
+        <div id="trade-preview">
+          {fontState.key === fontKey && fontState.error && (
+            <button onClick={() => setFontRetry((n) => n + 1)}>重试加载字体</button>
+          )}
+          {pages.length > 1 && (
+            <nav className="trade-pages">
+              <button disabled={busy || page === 0} onClick={() => setPage(page - 1)}>
+                上一张
+              </button>
+              <span>
+                第 {page + 1} / {pages.length} 张 · 此张 {pages[page].items.length} 款
+              </span>
+              <button
+                disabled={busy || page === pages.length - 1}
+                onClick={() => setPage(page + 1)}
+              >
+                下一张
+              </button>
+            </nav>
+          )}
+          <PosterPreview
+            svg={rendered.svg}
+            error={rendered.error}
+            ratio={config.layout === 'sheet' ? '长图' : ratio}
+            templateLabel={templates[template]?.label ?? '历史模板'}
+            status={status || (fontState.key === fontKey ? fontState.error : '')}
           >
-            <Download size={16} /> {busy ? '正在生成…' : '导出 PNG'}
-          </button>
-          <button disabled={busy || !rendered.svg} onClick={() => exportImage('jpeg')}>
-            导出 JPG
-          </button>
-        </PosterPreview>
+            <button className="primary" disabled={blocked} onClick={() => exportImage('png')}>
+              <Download size={16} />
+              {busy ? '处理中…' : pages.length > 1 ? '本张 PNG' : '导出 PNG'}
+            </button>
+            <button disabled={blocked} onClick={() => exportImage('jpeg')}>
+              {pages.length > 1 ? '本张 JPG' : '导出 JPG'}
+            </button>
+          </PosterPreview>
+        </div>
       </div>
       {picking && (
         <ProductPicker
           data={data}
           allowedIds={allowedIds}
+          onSelect={(p) => add([p])}
+          onBatch={add}
           onClose={() => setPicking(false)}
-          onSelect={(product) => {
-            add(product.id);
-            setPicking(false);
-          }}
         />
       )}
       <section className="section-heading">
         <h2>我的作品集</h2>
-        <span>{data.posters.length} 张</span>
+        <span>{data.posters.length} 份</span>
       </section>
       <div className="saved-posters">
-        {data.posters.map((poster) => (
-          <button key={poster.id} onClick={() => void loadSavedPoster(poster)}>
+        {data.posters.map((p) => (
+          <button disabled={busy} key={p.id} onClick={() => open(p)}>
             <Palette size={20} />
-            <strong>{poster.title}</strong>
+            <strong>{p.title}</strong>
             <small>
-              {poster.ratio} · {poster.items.length} 件
+              {(p.templateConfig as Partial<PosterRenderOptions>)?.layout === 'sheet'
+                ? '长图'
+                : p.ratio}{' '}
+              · {p.items.length} 款
             </small>
           </button>
         ))}

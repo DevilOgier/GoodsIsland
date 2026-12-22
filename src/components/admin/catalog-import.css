@@ -1,0 +1,78 @@
+.batch-import {
+  background: var(--color-surface, #fffefa);
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--color-line, #e9e9e1);
+  border-radius: 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.batch-import summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 7px 0;
+}
+.batch-import fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.batch-import p {
+  margin: 12px 0;
+}
+.batch-import :is(input, select, button) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 6px;
+  border: 1px solid #d7ddcd;
+  border-radius: 9px;
+}
+.batch-import input[type='checkbox'] {
+  width: 20px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.batch-import a {
+  color: #526742;
+  text-decoration: underline;
+}
+.batch-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.batch-rows {
+  max-height: 54dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 4px 0 16px;
+}
+.batch-rows > div {
+  display: grid;
+  grid-template-columns: 106px 74px minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  border-bottom: 1px solid #e9e9e1;
+  padding: 12px 0;
+}
+.batch-rows img {
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+}
+.batch-rows input {
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .batch-rows > div {
+    grid-template-columns: 100px minmax(0, 1fr);
+  }
+  .batch-rows > div > div {
+    grid-column: 1/-1;
+  }
+  .batch-import input {
+    font-size: 16px;
+  }
+}

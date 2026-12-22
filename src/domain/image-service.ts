@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { randomUUID, createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { db } from '@/infrastructure/db';
@@ -9,6 +10,7 @@ export async function saveAsset(
   bytes: Buffer,
   sourceId?: string,
   isMock = false,
+  tx: Prisma.TransactionClient = db,
 ) {
   const meta = await sharp(bytes, { limitInputPixels: 24000000 }).metadata();
   ensure(meta.width && meta.height, '图片无效');
@@ -16,7 +18,7 @@ export async function saveAsset(
     meta.format === 'jpeg' ? 'image/jpeg' : meta.format === 'webp' ? 'image/webp' : 'image/png';
   const objectKey = kind.toLowerCase() + '/' + randomUUID();
   await putObject(objectKey, bytes, mime);
-  return db.imageAsset.create({
+  return tx.imageAsset.create({
     data: {
       userId,
       kind,

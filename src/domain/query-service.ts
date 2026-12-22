@@ -1,6 +1,7 @@
 import { db } from '@/infrastructure/db';
 export const productInclude = {
   typeDefinition: true,
+  thumbnail: { select: { sourceId: true } },
   series: { include: { character: { include: { ip: true } } } },
   tags: { include: { tag: true } },
 } as const;
@@ -61,7 +62,7 @@ export async function snapshot(userId: string) {
     db.wanted.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } }),
     db.poster.findMany({
       where: { userId },
-      include: { items: true, template: true },
+      include: { items: { orderBy: { sortOrder: 'asc' } }, template: true },
       orderBy: { createdAt: 'desc' },
     }),
     db.posterTemplate.findMany({ where: { status: 'ACTIVE' } }),

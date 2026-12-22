@@ -7,19 +7,19 @@ function objectPath(key: string) {
 }
 export async function readDiskObject(key: string) {
   const path = objectPath(key);
-  const meta = await stat(path);
+  const meta = await stat(/* turbopackIgnore: true */ path);
   if (!meta.isFile() || meta.size === 0 || meta.size > 40 * 1024 * 1024)
     throw Error('图片大小不符合限制');
-  return readFile(path);
+  return readFile(/* turbopackIgnore: true */ path);
 }
 export async function putDiskObject(key: string, bytes: Buffer) {
   const path = objectPath(key);
   await mkdir(dirname(path), { recursive: true });
   const temp = path + '.' + randomUUID() + '.tmp';
   try {
-    await writeFile(temp, bytes, { flag: 'wx', mode: 0o600 });
-    await rename(temp, path);
+    await writeFile(/* turbopackIgnore: true */ temp, bytes, { flag: 'wx', mode: 0o600 });
+    await rename(/* turbopackIgnore: true */ temp, /* turbopackIgnore: true */ path);
   } finally {
-    await rm(temp, { force: true });
+    await rm(/* turbopackIgnore: true */ temp, { force: true });
   }
 }

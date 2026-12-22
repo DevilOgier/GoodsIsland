@@ -14,6 +14,7 @@ export type GalleryItem = {
   details?: React.ReactNode;
   quantity?: number;
   onOpen?: () => void;
+  checked?: boolean;
 };
 export default function CollectionGallery({
   items,
@@ -79,6 +80,12 @@ export default function CollectionGallery({
                   <button
                     type="button"
                     className="gallery-image gallery-open-button"
+                    aria-pressed={item.checked}
+                    aria-label={
+                      item.checked === undefined
+                        ? undefined
+                        : '选择 ' + item.product.name + ' ' + item.product.appearanceKey
+                    }
                     onClick={item.onOpen}
                   >
                     <ProductArt product={item.product} />
@@ -92,7 +99,10 @@ export default function CollectionGallery({
                 ))}
               <div className="gallery-info">
                 <small>
-                  {item.product.series.character.name} · {item.product.series.name}
+                  {item.product.series.character.name} ·{' '}
+                  {item.product.appearanceKey !== 'default'
+                    ? item.product.appearanceKey
+                    : item.product.series.name}
                 </small>
                 {item.onOpen ? (
                   <button

@@ -22,3 +22,6 @@ backups/
 weights/
 .local/
 .pnpm-store/
+picture/
+__pycache__/
+*.pyc

@@ -91,7 +91,11 @@ const text = (x: number, y: number, value: string, size = 20, color = '#30352e',
   escape(value) +
   '</text>';
 function picture(item: PosterItemData, x: number, y: number, w: number, h: number, bg: string) {
-  if (item.image && /^data:image\/(png|jpeg|webp);base64,/.test(item.image))
+  if (
+    item.image &&
+    (/^\/api\/images\/[\da-f-]{36}(?:\?posterSize=256)?$/i.test(item.image) ||
+      /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(item.image))
+  )
     return (
       '<image href="' +
       item.image +

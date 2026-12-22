@@ -55,10 +55,15 @@ test('长图后台缓存：请求不渲染、复用成品、变化重建、失�
     assert.equal((await catalogStatus(first.id)).status, 'ready');
     const artifact = join(dir, 'catalog', first.id),
       a = await stat(artifact);
+    const before = await readCatalogRecord<CatalogResult>(first.id, 'result');
     const again = await requestCatalog(spec);
     assert.equal(again.id, first.id);
     assert.equal(again.status, 'ready');
     await generateCatalog(first.id);
+    const after = await readCatalogRecord<CatalogResult>(first.id, 'result');
+    assert.equal(before?.generatedAt, after?.generatedAt);
+    assert.ok(after?.checkedAt);
+    assert.ok(catalogNeedsRefresh(after, new Date(), Date.now() + 500));
     assert.equal((await stat(artifact)).mtimeMs, a.mtimeMs, 'unchanged data should not rerender');
     const record = await readCatalogRecord<CatalogResult>(first.id, 'result');
     assert.ok(record);
@@ -81,7 +86,7 @@ test('长图后台缓存：请求不渲染、复用成品、变化重建、失�
     assert.equal(catalogCycle(new Date('2026-10-05T19:00:00Z')), '2026-10-06');
     assert.equal(
       catalogNeedsRefresh(
-        { ...record, generatedAt: '2026-10-05T18:00:00Z' },
+        { ...record, checkedAt: '2026-10-05T18:00:00Z', generatedAt: '2026-10-05T18:00:00Z' },
         new Date('2026-10-05T19:00:01Z'),
       ),
       true,

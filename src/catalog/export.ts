@@ -1,6 +1,6 @@
 import type { Product } from '../components/types';
 import { compareProductsByReleaseDate } from '../lib/product-order';
-import { escapeText, text as svgText, wrapText } from '../poster/utils';
+import { escapeText, text as svgText, visualLength, wrapText } from '../poster/utils';
 import { fontRoles } from '../poster/fonts';
 const text: typeof svgText = (x, y, value, options = {}) =>
   svgText(x, y, value, { ...options, family: fontRoles.handwriting });
@@ -13,6 +13,17 @@ export function catalogExportPages(products: Product[], type: string, character 
   return selected.length ? [selected] : [];
 }
 export type CatalogExportItem = { name: string; date?: string | null; image?: string };
+// Keep variant names together, even if the series name has to be shortened.
+function captionLines(name: string, limit: number) {
+  const split = name.lastIndexOf(' · ');
+  if (split > 0 && visualLength(name) > 8.7) {
+    const variant = name.slice(split + 3);
+    if (visualLength(variant) <= 8.7)
+      return [...wrapText(name.slice(0, split), 8.7, limit - 1), variant];
+  }
+  return wrapText(name, 8.7, limit);
+}
+
 export function renderCatalogSheet(
   items: CatalogExportItem[],
   title: string,
@@ -37,7 +48,7 @@ export function renderCatalogSheet(
   body += text(
     width / 2,
     143,
-    '按发售时间倒序 · ' +
+    '按出现时间倒序 · ' +
       items.length +
       ' 款' +
       (pages > 1 ? ' · 第 ' + page + ' / ' + pages + ' 张' : ''),
@@ -72,11 +83,14 @@ export function renderCatalogSheet(
         imageSize +
         '" rx="8" fill="#f7f6f1"/>' +
         text(x + cell / 2, y + 89, '暂无图片', { size: 19, fill: '#99958a', anchor: 'middle' });
-    wrapText(item.name, 8.7, 3).forEach((line, j) => {
+    const parts = item.name.match(/^(.*?)\s*·\s*(\d+(?:[×x]\d+)?\s*mm)$/i);
+    const lines = captionLines(parts?.[1] ?? item.name, parts ? 2 : 3);
+    if (parts) lines.push(parts[2]);
+    lines.forEach((line, j) => {
       body += text(x + cell / 2, y + 193 + j * 23, line, {
-        size: 20,
-        fill: '#a88e50',
-        weight: 700,
+        size: parts && j === lines.length - 1 ? 17 : 20,
+        fill: parts && j === lines.length - 1 ? '#81786b' : '#a88e50',
+        weight: parts && j === lines.length - 1 ? 400 : 700,
         anchor: 'middle',
       });
     });

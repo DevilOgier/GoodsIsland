@@ -1,5 +1,6 @@
 'use client';
 
+import { SelectionLink } from '../poster/selection-link';
 import Link from 'next/link';
 import CollectionGallery from '../collection-gallery';
 import type { Product, Snapshot } from '../types';
@@ -27,9 +28,12 @@ export default function ListingsPage({
       <CollectionGallery
         heading="出物收藏"
         extra={
-          <Link className="primary gallery-poster-link" href="/posters?source=listings">
-            批量制作出物图
-          </Link>
+          <SelectionLink
+            source="listings"
+            ids={items
+              .filter((i) => i.status === 'ACTIVE' && i.remainingQuantity > 0)
+              .map((i) => i.id)}
+          />
         }
         items={items
           .filter((listing) => productFor(listing.inventory.productId))

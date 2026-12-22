@@ -111,7 +111,11 @@ export function image(
   fallback: string,
   options: { clipId?: string; fit?: 'meet' | 'slice'; radius?: number } = {},
 ) {
-  if (item.image && /^data:image\/(png|jpeg|webp|gif);base64,/.test(item.image)) {
+  if (
+    item.image &&
+    (/^\/api\/images\/[\da-f-]{36}(?:\?posterSize=256)?$/i.test(item.image) ||
+      /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(item.image))
+  ) {
     const clip = options.clipId ? ` clip-path="url(#${options.clipId})"` : '';
     return `<image data-poster-product-id="${escapeText(encodeURIComponent(item.productId))}" href="${item.image}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid ${options.fit ?? 'meet'}"${clip}/>`;
   }
@@ -150,7 +154,8 @@ export function resolveOptions(
 
 export function validatePoster(data: PosterData) {
   if (!ratios[data.ratio]) throw new Error('比例无效');
-  if (!data.items.length || data.items.length > 12) throw new Error('请选择 1 至 12 件商品');
+  if (!data.items.length || data.items.length > (data.config?.layout === 'sheet' ? 34 : 12))
+    throw new Error('请选择商品或按页生成');
   for (const item of data.items) {
     if (!Number.isSafeInteger(item.quantity) || item.quantity < 1) {
       throw new Error('数量必须为正整数');

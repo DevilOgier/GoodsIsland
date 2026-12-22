@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Boxes, ChevronLeft, Layers3, PackageOpen, Shapes } from 'lucide-react';
 import CollectionGallery, { type GalleryItem } from './collection-gallery';
 import ProductArt from './product-art';
+import { SelectionLink } from './poster/selection-link';
 import CatalogExport from './catalog/catalog-export';
 import { SeriesCollage } from './product-picker';
 import { compareProductsByReleaseDate } from '@/lib/product-order';
@@ -27,6 +28,7 @@ export default function CatalogBrowser({
   const [granularity, setGranularity] = useState<Granularity>('type');
   const [selected, setSelected] = useState('');
   const [page, setPage] = useState(1);
+  const [picked, setPicked] = useState<Set<string> | null>(null);
   const orderedItems = useMemo(
     () =>
       [...items].sort((left, right) => compareProductsByReleaseDate(left.product, right.product)),
@@ -37,7 +39,9 @@ export default function CatalogBrowser({
       const map = new Map<string, GalleryItem[]>();
       for (const item of orderedItems) {
         const key = item.product.productType;
-        map.set(key, [...(map.get(key) ?? []), item]);
+        const list = map.get(key);
+        if (list) list.push(item);
+        else map.set(key, [item]);
       }
       return [...map.entries()]
         .map(([key, values]) => ({
@@ -46,13 +50,19 @@ export default function CatalogBrowser({
           caption: `${values.length} 种周边`,
           items: values,
         }))
-        .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN'));
+        .sort(
+          (left, right) =>
+            compareProductsByReleaseDate(left.items[0].product, right.items[0].product) ||
+            left.label.localeCompare(right.label, 'zh-CN'),
+        );
     }
     if (granularity === 'series') {
       const map = new Map<string, GalleryItem[]>();
       for (const item of orderedItems) {
         const key = item.product.seriesId;
-        map.set(key, [...(map.get(key) ?? []), item]);
+        const list = map.get(key);
+        if (list) list.push(item);
+        else map.set(key, [item]);
       }
       return [...map.entries()]
         .map(([key, values]) => ({
@@ -61,28 +71,44 @@ export default function CatalogBrowser({
           caption: `${values[0].product.series.character.name} · ${values.length} 种周边`,
           items: values,
         }))
-        .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN'));
+        .sort(
+          (left, right) =>
+            compareProductsByReleaseDate(left.items[0].product, right.items[0].product) ||
+            left.label.localeCompare(right.label, 'zh-CN'),
+        );
     }
     return [];
   }, [granularity, orderedItems]);
   const chosen = groups.find((group) => group.key === selected);
   const visible = chosen?.items ?? orderedItems;
-  const paged = visible.slice((page - 1) * 24, page * 24);
   const pages = Math.max(1, Math.ceil(visible.length / 24));
+  const current = Math.min(page, pages);
+  const paged = visible.slice((current - 1) * 24, current * 24);
+  const available = visible.filter((i) => !inventory || Number(i.quantity) > 0);
+  const ids = available.filter((i) => !picked || picked.has(i.id)).map((i) => i.product.id);
+  function toggle(id: string) {
+    setPicked((old) => {
+      const next = new Set(old);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
   const chooseGranularity = (next: Granularity) => {
+    setPicked(null);
     setGranularity(next);
     setSelected('');
     setPage(1);
   };
   const pagination = visible.length > 24 && (
     <div className="pagination">
-      <button disabled={page === 1} onClick={() => setPage((value) => value - 1)}>
+      <button disabled={current === 1} onClick={() => setPage(current - 1)}>
         上一页
       </button>
       <span>
-        {page} / {pages}
+        {current} / {pages}
       </span>
-      <button disabled={page === pages} onClick={() => setPage((value) => value + 1)}>
+      <button disabled={current === pages} onClick={() => setPage(current + 1)}>
         下一页
       </button>
     </div>
@@ -119,6 +145,7 @@ export default function CatalogBrowser({
             <button
               className="catalog-back"
               onClick={() => {
+                setPicked(null);
                 setSelected('');
                 setPage(1);
               }}
@@ -128,7 +155,46 @@ export default function CatalogBrowser({
           )}
           <CollectionGallery
             heading={chosen ? `${chosen.label} · ${inventory ? '我的收藏' : '图鉴'}` : heading}
-            items={paged}
+            extra={
+              <>
+                {available.length > 0 && (
+                  <button
+                    type="button"
+                    className="small-btn"
+                    aria-pressed={!!picked}
+                    onClick={() => setPicked(picked ? null : new Set())}
+                  >
+                    {picked ? '取消多选' : '多选'}
+                  </button>
+                )}
+                <SelectionLink source={inventory ? 'inventory' : 'catalog'} ids={ids} />
+              </>
+            }
+            items={
+              picked
+                ? paged.map((item) => ({
+                    ...item,
+                    ...(inventory && !item.quantity
+                      ? {
+                          actions: <small>暂无在手库存</small>,
+                        }
+                      : {
+                          onOpen: () => toggle(item.id),
+                          checked: picked.has(item.id),
+                          actions: (
+                            <button
+                              type="button"
+                              className="small-btn"
+                              aria-pressed={picked.has(item.id)}
+                              onClick={() => toggle(item.id)}
+                            >
+                              {picked.has(item.id) ? '✓ 已选中' : '选入海报'}
+                            </button>
+                          ),
+                        }),
+                  }))
+                : paged
+            }
             totalCount={visible.length}
           />
           {pagination}

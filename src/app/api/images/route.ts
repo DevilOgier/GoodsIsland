@@ -1,3 +1,4 @@
+import { markCatalogChanged } from '@/infrastructure/catalog-export-store';
 import { z } from 'zod';
 import { requireUser } from '@/infrastructure/auth';
 import { db } from '@/infrastructure/db';
@@ -18,7 +19,11 @@ export async function POST(request: Request) {
       .parse(await request.json());
     if (d.action === 'upload')
       return Response.json(await createUpload(user.id, d.id, d.mime ?? ''));
-    if (d.action === 'complete') return Response.json(await completeUpload(user.id, d.id));
+    if (d.action === 'complete') {
+      const result = await completeUpload(user.id, d.id);
+      await markCatalogChanged().catch(() => {});
+      return Response.json(result);
+    }
     if (d.action === 'enhance') return Response.json(await requestEnhancement(user.id, d.id));
     if (d.action === 'retry') {
       const job = await db.imageJob.findFirst({
@@ -31,10 +36,18 @@ export async function POST(request: Request) {
     const p = await db.product.findUnique({ where: { id: d.id } });
     ensure(p?.originalId, '暂无原图');
     ensure(d.source === 'ORIGINAL' || p.enhancedId, '请先生成增强图');
-    await db.product.update({
-      where: { id: d.id },
-      data: { selectedSource: d.source ?? 'ORIGINAL' },
+    const source = d.source ?? 'ORIGINAL';
+    const sourceId = source === 'ENHANCED' ? p.enhancedId : p.originalId;
+    const thumb = await db.imageAsset.findFirst({
+      where: { sourceId, kind: 'THUMBNAIL' },
+      select: { id: true },
     });
+    const result = await db.product.updateMany({
+      where: { id: d.id, imageVersion: p.imageVersion, enhancedId: p.enhancedId },
+      data: { selectedSource: source, thumbnailId: thumb?.id ?? null },
+    });
+    ensure(result.count === 1, '图片已更新，请刷新重试', 409);
+    await markCatalogChanged().catch(() => {});
     return Response.json({ ok: true });
   } catch (e) {
     return fail(e);

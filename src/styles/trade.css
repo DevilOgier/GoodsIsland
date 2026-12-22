@@ -1,0 +1,195 @@
+.trade-studio.poster-workspace.poster-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 950px;
+  margin: auto;
+  gap: 22px;
+}
+.trade-studio .poster-settings {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.trade-studio .poster-settings small {
+  color: var(--color-text-muted);
+}
+.trade-studio .poster-preview-panel.poster-preview-panel {
+  position: static;
+  max-width: 100%;
+  width: 100%;
+}
+.trade-studio .poster-preview__svg,
+.trade-studio .poster-preview__svg svg {
+  max-height: none;
+  filter: none;
+}
+.trade-studio .poster-preview__svg {
+  max-width: 760px;
+}
+.trade-studio .poster-preview.poster-preview {
+  height: auto;
+  max-height: none;
+}
+.trade-studio .ratio-options {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.trade-studio .ratio-options button {
+  padding: 6px 1px;
+  min-height: 44px;
+}
+.trade-row {
+  border: 1px solid var(--color-line);
+  border-radius: 15px;
+  padding: 12px;
+  display: grid;
+  gap: 9px;
+  background: var(--color-surface);
+}
+.trade-row-top {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) repeat(3, 44px);
+  align-items: center;
+  gap: 2px;
+}
+.trade-row-top strong {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.trade-row-top button {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+}
+.trade-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr;
+  gap: 9px;
+}
+.trade-fields label,
+.trade-fields input,
+.poster-batch input {
+  min-width: 0;
+  width: 100%;
+}
+.trade-fields label {
+  margin: 0;
+  font-size: 12px;
+}
+.trade-actions,
+.trade-pages,
+.poster-pick-actions,
+.poster-batch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+}
+.poster-batch input {
+  flex: 1;
+  min-width: 70px;
+}
+.poster-pick-actions {
+  background: var(--color-surface);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-block: 8px;
+}
+.trade-actions button,
+.trade-pages button,
+.poster-pick-actions button,
+.poster-batch button {
+  min-height: 44px;
+}
+.trade-pages {
+  margin: 12px auto;
+}
+#trade-preview {
+  scroll-margin-top: 90px;
+}
+@media (max-width: 640px) {
+  .trade-studio .poster-settings.poster-settings {
+    padding: 12px;
+  }
+  .trade-studio .ratio-options {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .trade-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trade-fields label:last-child {
+    grid-column: 1/-1;
+  }
+  .trade-row-top {
+    grid-template-columns: 40px minmax(0, 1fr) repeat(3, 38px);
+  }
+  .trade-row-top strong {
+    font-size: 12px;
+  }
+  .trade-row-top button {
+    width: 38px;
+  }
+  .trade-row {
+    padding: 9px;
+  }
+  .trade-studio .poster-preview-panel.poster-preview-panel {
+    padding: 6px;
+  }
+  .trade-studio .poster-preview.poster-preview {
+    padding: 0;
+    border: 0;
+  }
+  .trade-studio .export-actions {
+    position: static;
+    flex-wrap: wrap;
+  }
+  .poster-batch {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .poster-batch strong {
+    grid-column: 1/-1;
+  }
+  .poster-pick-actions {
+    font-size: 12px;
+  }
+}
+.catalog-browser .gallery-tools,
+.catalog-browser .gallery-heading {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.catalog-browser .gallery-tools > button,
+.catalog-browser .gallery-actions button[aria-pressed] {
+  min-height: 44px;
+}
+.catalog-browser .gallery-image[aria-pressed='true'] {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}
+.catalog-browser .small-btn[aria-pressed='true'] {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+.catalog-browser .gallery-image[aria-pressed='true']::after {
+  content: '✓';
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  color: #fff;
+  background: var(--color-primary);
+  width: 24px;
+  line-height: 24px;
+  text-align: center;
+  border-radius: 50%;
+}

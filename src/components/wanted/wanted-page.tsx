@@ -1,5 +1,6 @@
 'use client';
 
+import { SelectionLink } from '../poster/selection-link';
 import Link from 'next/link';
 import { Trash2 } from 'lucide-react';
 import CollectionGallery from '../collection-gallery';
@@ -32,11 +33,7 @@ export default function WantedPage({
       </div>
       <CollectionGallery
         heading="正在收"
-        extra={
-          <Link className="primary gallery-poster-link" href="/posters?source=wanted">
-            批量制作收物图
-          </Link>
-        }
+        extra={<SelectionLink source="wanted" ids={items.map((i) => i.id)} />}
         items={items
           .filter((wanted) => productFor(wanted.productId))
           .map((wanted) => {

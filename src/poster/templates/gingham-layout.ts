@@ -141,7 +141,7 @@ function ginghamCard(
   }
   return b + '</g>';
 }
-function flowers(x: number, y: number, s = 1) {
+export function flowers(x: number, y: number, s = 1) {
   return (
     '<g transform="translate(' +
     x +
@@ -160,7 +160,7 @@ function flowers(x: number, y: number, s = 1) {
     '</g>'
   );
 }
-function picnicScene(W: number, H: number) {
+export function picnicScene(W: number, H: number) {
   const dx = W - 1440,
     dy = H - 1080;
   let b =

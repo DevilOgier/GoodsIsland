@@ -1,6 +1,18 @@
 import type { NextConfig } from 'next';
 const config: NextConfig = {
   output: 'standalone',
+  // Private local references and study outputs are never runtime assets.
+  outputFileTracingExcludes: {
+    '/*': [
+      './picture/**/*',
+      './.local/**/*',
+      './poster-lab/**/*',
+      './design-references/**/*',
+      './example/**/*',
+      './.env',
+      './.env.*',
+    ],
+  },
   serverExternalPackages: ['@prisma/client', 'sharp'],
   devIndicators: false,
   async headers() {

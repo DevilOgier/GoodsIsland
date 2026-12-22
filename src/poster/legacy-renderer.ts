@@ -79,7 +79,11 @@ export function renderPoster(data: PosterData) {
     const x = margin + (i % cols) * (cellW + gap),
       y = 175 + Math.floor(i / cols) * (cellH + gap);
     const safeImage =
-      item.image && /^data:image\/(png|jpeg|webp);base64,/.test(item.image) ? item.image : null;
+      item.image &&
+      (/^\/api\/images\/[\da-f-]{36}(?:\?posterSize=256)?$/i.test(item.image) ||
+        /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(item.image))
+        ? item.image
+        : null;
     body +=
       '<g transform="translate(' +
       x +

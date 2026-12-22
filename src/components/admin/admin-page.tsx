@@ -1,5 +1,6 @@
 'use client';
 
+import { CatalogImport } from './catalog-import';
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { Flower2, Plus, Sparkles, Trash2, Upload } from 'lucide-react';
@@ -16,6 +17,7 @@ export default function AdminPage({
   products,
   tab,
   imageBusy,
+  reload,
   onTabChange,
   onOpenForm,
   onImageAction,
@@ -27,6 +29,7 @@ export default function AdminPage({
   products: Product[];
   tab: AdminTab;
   imageBusy: boolean;
+  reload: () => Promise<void>;
   onTabChange: (tab: AdminTab) => void;
   onOpenForm: (type: string, id?: string) => void;
   onImageAction: (action: string, id: string, source?: string) => void;
@@ -87,12 +90,16 @@ export default function AdminPage({
         ))}
       </nav>
 
+      {tab === 'product' && <CatalogImport data={data} reload={reload} />}
       <div className="record-list admin-product-list" hidden={tab !== 'product'}>
         {products.map((product) => (
           <article className="record" key={product.id}>
             <Link href={`/products/${product.id}`} className="record-product">
               <ProductArt product={product} />
-              <strong>{product.name}</strong>
+              <strong>
+                {product.name}
+                {product.appearanceKey !== 'default' ? ' · ' + product.appearanceKey : ''}
+              </strong>
             </Link>
             <span>
               {product.series.character.name} / {product.series.name}

@@ -1,3 +1,5 @@
+import { importProduct } from './catalog-import';
+import { markCatalogChanged } from '../infrastructure/catalog-export-store';
 import { createHash, randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -23,7 +25,7 @@ export async function command(
 ) {
   ensure(key.length >= 8 && key.length <= 100, '缺少有效幂等键');
   const hash = createHash('sha256').update(JSON.stringify(raw)).digest('hex');
-  return db.$transaction(
+  const result = await db.$transaction(
     async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id},0))`;
       const prior = await tx.mutationRequest.findUnique({
@@ -42,6 +44,9 @@ export async function command(
     },
     { timeout: 20000 },
   );
+  if (operation.startsWith('catalog.'))
+    await markCatalogChanged().catch((e) => console.error('catalog invalidation', e));
+  return result;
 }
 async function dispatch(
   tx: Tx,
@@ -334,6 +339,7 @@ async function dispatch(
       ensure(series && type && type.status === 'ACTIVE', '请选择有效系列与类型');
       return series.character.name + ' · ' + series.name + ' · ' + type.name;
     }
+    if (op === 'catalog.import') return importProduct(tx, user.id, raw, nameFor);
     if (op === 'catalog.product') {
       const d = productSchema.parse(raw);
       ensure(d.releaseDate, '请填写出现 / 发售日期');

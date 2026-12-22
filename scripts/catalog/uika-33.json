@@ -1,0 +1,685 @@
+[
+  {
+    "id": "UIKA-01",
+    "name": "信泽收2鸡团普",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/collections/ave-mujica/products/2000278989319",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      3,
+      3
+    ],
+    "pack": "UIKA-34",
+    "radius": 85,
+    "imageUrl": "https://bushiroad-creative.com/wordpress/wp-content/uploads/2026/03/06134947/14_BanGDream_TR_horotinbadge_AM_sample_ari.jpg",
+    "series": "信泽收展 2",
+    "appearanceKey": "蒙面普 · 56mm",
+    "releaseDate": "2026-03-17",
+    "dateBasis": "Masquerade 版官方预定发售日",
+    "source": "https://bushiroad-creative.com/items/96690/"
+  },
+  {
+    "id": "UIKA-02",
+    "name": "信泽收2鸡团闪",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/collections/ave-mujica/products/2000278989319",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      3,
+      4
+    ],
+    "pack": "UIKA-34",
+    "radius": 85,
+    "imageUrl": "https://bushiroad-creative.com/wordpress/wp-content/uploads/2026/03/06134947/14_BanGDream_TR_horotinbadge_AM_sample_ari.jpg",
+    "series": "信泽收展 2",
+    "appearanceKey": "蒙面闪 · 56mm",
+    "releaseDate": "2026-03-17",
+    "dateBasis": "Masquerade 版官方预定发售日",
+    "source": "https://bushiroad-creative.com/items/96690/"
+  },
+  {
+    "id": "UIKA-03",
+    "name": "漫画第三卷纪念吧唧",
+    "mm": "57",
+    "old": "57",
+    "sourceUrl": "https://bushiroad-store.com/collections/mygo_ave-mujica_comicalize-goods/products/2000283088533",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      3,
+      5
+    ],
+    "pack": "UIKA-03",
+    "radius": 139,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/ea23b58e42764219c738ecadda99d60a.jpg?v=1772778491",
+    "series": "漫画第三卷",
+    "appearanceKey": "纪念 · 57mm",
+    "releaseDate": "2026-06-08",
+    "dateBasis": "漫画联动商品发售",
+    "source": "https://bushiroad-works.com/mygo_ave-mujica_goods/"
+  },
+  {
+    "id": "UIKA-04",
+    "name": "愚人节吧唧",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/products/2000285599167",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      3,
+      6
+    ],
+    "series": "愚人节",
+    "appearanceKey": "56mm",
+    "releaseDate": "2026-04-01",
+    "dateBasis": "官方商城开售",
+    "source": "https://bushiroad-store.com/pages/bandorichan_260401",
+    "pack": "UIKA-04",
+    "radius": 101,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/01_bandrichan_TRbadge_sample_ari.jpg?v=1774489756"
+  },
+  {
+    "id": "UIKA-05",
+    "name": "sweet track",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/collections/bos-goods-500/products/2000289764158",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      3,
+      7
+    ],
+    "pack": "UIKA-05",
+    "radius": 82,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/BDP_mini_badge_vol2_sample_ari_9d2086ef-d2f6-4648-bb34-f7cb3ad695e4.jpg?v=1777265642",
+    "reviewedMatch": true,
+    "series": "Sweet Track",
+    "appearanceKey": "56mm",
+    "releaseDate": "",
+    "dateBasis": "只确认 2026 年 3 月",
+    "source": "https://bushiroad-creative.com/items/97875/",
+    "reviewedRect": [
+      43,
+      493,
+      213,
+      663
+    ]
+  },
+  {
+    "id": "UIKA-06",
+    "name": "Exitus普",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/products/2000284715957",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      4,
+      1
+    ],
+    "pack": "UIKA-06",
+    "radius": 97,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/am_exitus_can_ari_51a28482-f84c-406b-965f-09aef797a2af.jpg?v=1773649918",
+    "series": "Exitus",
+    "appearanceKey": "普 · 56mm",
+    "releaseDate": "2026-03-23",
+    "dateBasis": "先行通販开售",
+    "source": "https://bang-dream.com/avemujica_livetour_tokyo/"
+  },
+  {
+    "id": "UIKA-07",
+    "name": "Exitus闪",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/products/2000284715957",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      4,
+      2
+    ],
+    "pack": "UIKA-06",
+    "radius": 97,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/am_exitus_can_ari_51a28482-f84c-406b-965f-09aef797a2af.jpg?v=1773649918",
+    "series": "Exitus",
+    "appearanceKey": "闪 · 56mm",
+    "releaseDate": "2026-03-23",
+    "dateBasis": "先行通販开售",
+    "source": "https://bang-dream.com/avemujica_livetour_tokyo/"
+  },
+  {
+    "id": "UIKA-08",
+    "name": "鸡狗对邦2台北快闪吧唧",
+    "mm": "75",
+    "old": "75",
+    "sourceUrl": null,
+    "guide": "picture/IMG_1032.JPG",
+    "cell": [
+      1,
+      1
+    ],
+    "series": "对邦 2 台北快闪",
+    "appearanceKey": "挂链 · 75mm",
+    "releaseDate": "",
+    "dateBasis": "未核实来源",
+    "source": ""
+  },
+  {
+    "id": "UIKA-09",
+    "name": "精选集特典吧唧",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bang-dream.com/discographies/4192/",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      4,
+      3
+    ],
+    "series": "精选集",
+    "appearanceKey": "A 店特典 · 56mm",
+    "releaseDate": "2026-06-17",
+    "dateBasis": "Animate 店特随精选集发售",
+    "source": "https://bang-dream.com/discographies/4192/",
+    "pack": "UIKA-09",
+    "radius": 158,
+    "imageUrl": "https://bang-dream.com/wordpress/wp-content/uploads/2026/03/08163433/9e1a30bb-373c9c43-69a5ff0b-c1559f78.jpg"
+  },
+  {
+    "id": "UIKA-10",
+    "name": "26生日吧唧（近）",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/products/2000287200986",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      4,
+      4
+    ],
+    "pack": "UIKA-10",
+    "radius": 200,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/mujica_BD_cb_ari.jpg?v=1775621953",
+    "series": "2026 生日",
+    "appearanceKey": "近景 · 56mm",
+    "releaseDate": "2026-04-16",
+    "dateBasis": "生日套装开放预订",
+    "source": "https://bushiroad-store.com/collections/doloris-birthday2026"
+  },
+  {
+    "id": "UIKA-11",
+    "name": "26生日吧唧（远）",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/products/2000287200986",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      4,
+      5
+    ],
+    "pack": "UIKA-10",
+    "radius": 200,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/mujica_BD_cb_ari.jpg?v=1775621953",
+    "series": "2026 生日",
+    "appearanceKey": "远景 · 56mm",
+    "releaseDate": "2026-04-16",
+    "dateBasis": "生日套装开放预订",
+    "source": "https://bushiroad-store.com/collections/doloris-birthday2026"
+  },
+  {
+    "id": "UIKA-12",
+    "name": "剧本杀普",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/collections/yofukashiproject-avemujica_5/products/2000292941607",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      4,
+      6
+    ],
+    "pack": "UIKA-12",
+    "radius": 82,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/AveMujica_canbadge_sample_all_ari.jpg?v=1779240193",
+    "series": "五人剧本杀",
+    "appearanceKey": "普 · 56mm",
+    "releaseDate": "2026-05-29",
+    "dateBasis": "快闪店开售",
+    "source": "https://bushiroad-creative.com/topics/100360/"
+  },
+  {
+    "id": "UIKA-13",
+    "name": "剧本杀闪",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/collections/yofukashiproject-avemujica_5/products/2000292941607",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      4,
+      7
+    ],
+    "pack": "UIKA-12",
+    "radius": 82,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/AveMujica_canbadge_sample_all_ari.jpg?v=1779240193",
+    "series": "五人剧本杀",
+    "appearanceKey": "闪 · 56mm",
+    "releaseDate": "2026-05-29",
+    "dateBasis": "快闪店开售",
+    "source": "https://bushiroad-creative.com/topics/100360/"
+  },
+  {
+    "id": "UIKA-14",
+    "name": "summer travel大吧唧",
+    "mm": "75",
+    "old": "75",
+    "sourceUrl": "https://bushiroad-store.com/collections/bd-summer-travel-trading/products/2000303399489",
+    "guide": "picture/IMG_1032.JPG",
+    "cell": [
+      1,
+      2
+    ],
+    "pack": "UIKA-14",
+    "radius": 130,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/AM_TR_BighoroCan_ari_1.jpg?v=1781597694",
+    "series": "Summer Travel",
+    "appearanceKey": "大闪 · 75mm",
+    "releaseDate": "2026-06-18",
+    "dateBasis": "官方商城开放预订",
+    "source": "https://bushiroad-store.com/pages/bd-summer-travel"
+  },
+  {
+    "id": "UIKA-15",
+    "name": "summer travel普",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/collections/bd-summer-travel-trading/products/2000303399519",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      5,
+      1
+    ],
+    "pack": "UIKA-15",
+    "radius": 85,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/Avemujica_TRcan_0615_ari.jpg?v=1781598020",
+    "series": "Summer Travel",
+    "appearanceKey": "普 · 56mm",
+    "releaseDate": "2026-06-18",
+    "dateBasis": "官方商城开放预订",
+    "source": "https://bushiroad-store.com/pages/bd-summer-travel"
+  },
+  {
+    "id": "UIKA-16",
+    "name": "summer travel闪",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/collections/bd-summer-travel-trading/products/2000303399519",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      5,
+      2
+    ],
+    "pack": "UIKA-15",
+    "radius": 85,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/Avemujica_TRcan_0615_ari.jpg?v=1781598020",
+    "series": "Summer Travel",
+    "appearanceKey": "闪 · 56mm",
+    "releaseDate": "2026-06-18",
+    "dateBasis": "官方商城开放预订",
+    "source": "https://bushiroad-store.com/pages/bd-summer-travel"
+  },
+  {
+    "id": "UIKA-17",
+    "name": "面包店正比",
+    "mm": "75",
+    "old": "56",
+    "sourceUrl": "https://bang-dream.com/news/2352/",
+    "guide": "picture/IMG_1032.JPG",
+    "cell": [
+      1,
+      3
+    ],
+    "series": "面包系列",
+    "appearanceKey": "正比 · 75mm",
+    "releaseDate": "2026-07-01",
+    "dateBasis": "联动商品店头开售",
+    "source": "https://www.alcohol-inc.jp/media/cafe/bang-dream",
+    "imageUrl": "https://www.alcohol-inc.jp/dcms_media/image/BanGD_Rbaker_LP0521_GOODS_mini.jpg",
+    "pack": "UIKA-17",
+    "radius": 53,
+    "reviewedMatch": true,
+    "reviewedRect": [
+      522,
+      218,
+      632,
+      328
+    ]
+  },
+  {
+    "id": "UIKA-18",
+    "name": "面包店普",
+    "mm": "56",
+    "old": "75",
+    "sourceUrl": "https://bang-dream.com/news/2352/",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      5,
+      3
+    ],
+    "series": "面包系列",
+    "appearanceKey": "Q 版普 · 56mm",
+    "releaseDate": "2026-07-01",
+    "dateBasis": "联动商品店头开售",
+    "source": "https://www.alcohol-inc.jp/media/cafe/bang-dream",
+    "imageUrl": "https://www.alcohol-inc.jp/dcms_media/image/BanGD_Rbaker_LP0521_GOODS_mini.jpg",
+    "pack": "UIKA-17",
+    "radius": 49,
+    "reviewedMatch": true,
+    "reviewedRect": [
+      181,
+      1854,
+      281,
+      1954
+    ],
+    "cropRect": [
+      184,
+      1858,
+      280,
+      1954
+    ]
+  },
+  {
+    "id": "UIKA-19",
+    "name": "面包店q闪",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bang-dream.com/news/2352/",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      5,
+      4
+    ],
+    "series": "面包系列",
+    "appearanceKey": "Q 版闪 · 56mm",
+    "releaseDate": "2026-07-01",
+    "dateBasis": "联动开售，C 组含随机闪款，待补单图",
+    "source": "https://www.alcohol-inc.jp/media/cafe/bang-dream"
+  },
+  {
+    "id": "UIKA-20",
+    "name": "on主唱吧唧",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/products/2000319988899",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      5,
+      5
+    ],
+    "pack": "UIKA-20",
+    "radius": 134,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/BDP_ON_Bilibili_badge_ari.jpg?v=1785395286",
+    "series": "Our Notes",
+    "appearanceKey": "主唱 · 56mm",
+    "releaseDate": "2026-09-12",
+    "dateBasis": "官方商城开售",
+    "source": "https://bushiroad-store.com/products/2000319988899"
+  },
+  {
+    "id": "UIKA-21",
+    "name": "XR展",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://cof-xr.co.jp/avemujica/",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      5,
+      6
+    ],
+    "series": "XR 展",
+    "appearanceKey": "56mm",
+    "releaseDate": "2026-07-18",
+    "dateBasis": "第一弹徽章开售",
+    "source": "https://prtimes.jp/main/html/rd/p/000001559.000099047.html",
+    "imageUrl": "https://prcdn.freetls.fastly.net/release_image/99047/1559/99047-1559-d88e4849d0d7766c824ff2eb329f4112-1280x720.jpg",
+    "pack": "UIKA-21",
+    "radius": 140
+  },
+  {
+    "id": "UIKA-22",
+    "name": "Exitus台北",
+    "mm": "38×80",
+    "old": "38×80",
+    "sourceUrl": "https://bang-dream.com/avemujica_livetour_taipei/",
+    "guide": "picture/IMG_1032.JPG",
+    "cell": [
+      6,
+      1
+    ],
+    "series": "Exitus 台北",
+    "appearanceKey": "异形 · 38×80mm",
+    "releaseDate": "",
+    "dateBasis": "演出 08-08，待核单款",
+    "source": "https://bang-dream.com/avemujica_livetour_taipei/"
+  },
+  {
+    "id": "UIKA-23",
+    "name": "台限gigo吧唧",
+    "mm": "75",
+    "old": "75",
+    "sourceUrl": null,
+    "guide": "picture/IMG_1032.JPG",
+    "cell": [
+      1,
+      5
+    ],
+    "series": "台限 GiGO",
+    "appearanceKey": "75mm",
+    "releaseDate": "",
+    "dateBasis": "未核实来源",
+    "source": ""
+  },
+  {
+    "id": "UIKA-24",
+    "name": "收藏集正比",
+    "mm": "75",
+    "old": "56",
+    "sourceUrl": null,
+    "guide": "picture/IMG_1032.JPG",
+    "cell": [
+      1,
+      6
+    ],
+    "series": "收藏集",
+    "appearanceKey": "正比 · 75mm",
+    "releaseDate": "",
+    "dateBasis": "未核实来源",
+    "source": ""
+  },
+  {
+    "id": "UIKA-25",
+    "name": "收藏集q",
+    "mm": "44×70",
+    "old": "44×70",
+    "sourceUrl": null,
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      10,
+      7
+    ],
+    "series": "收藏集",
+    "appearanceKey": "Q 版 · 44×70mm",
+    "releaseDate": "",
+    "dateBasis": "未核实来源",
+    "source": ""
+  },
+  {
+    "id": "UIKA-26",
+    "name": "迷你三专店特",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bang-dream.com/discographies/4238/",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      5,
+      7
+    ],
+    "series": "迷你三专",
+    "appearanceKey": "A 店特典 · 56mm",
+    "releaseDate": "2026-10-21",
+    "dateBasis": "Animate 店特随迷你专辑发售",
+    "source": "https://bang-dream.com/discographies/4238/",
+    "pack": "UIKA-26",
+    "radius": 116,
+    "imageUrl": "https://bang-dream.com/wordpress/wp-content/uploads/2026/08/17144225/04b512a6-f4107817-b00be513-d9f0226d.jpg"
+  },
+  {
+    "id": "UIKA-27",
+    "name": "元祖主视图1吧唧",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/collections/ave-mujica/products/2000325458003",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      6,
+      1
+    ],
+    "series": "元祖主视图",
+    "appearanceKey": "Vol.1 · 56mm",
+    "releaseDate": "2026-09-25",
+    "dateBasis": "官方商品发售",
+    "source": "https://bushiroad-store.com/collections/bang-dream-store-2609new/products/2000325458003",
+    "pack": "UIKA-27",
+    "radius": 96,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/6_BD_badge_vol1_sample_ari.jpg?v=1788760567",
+    "reviewedMatch": true,
+    "reviewedRect": [
+      294,
+      612,
+      492,
+      810
+    ]
+  },
+  {
+    "id": "UIKA-28",
+    "name": "on私服",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/collections/ave-mujica/products/2000319635724",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      6,
+      2
+    ],
+    "pack": "UIKA-28",
+    "radius": 89,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/letsgo_kaikigumi_TRcan_ari_85b1616e-8009-4798-a8f9-91d2c2e25318.jpg?v=1785384728",
+    "series": "Our Notes",
+    "appearanceKey": "私服 · 56mm",
+    "releaseDate": "2026-09-12",
+    "dateBasis": "官方商城开售",
+    "source": "https://bushiroad-store.com/collections/ave-mujica/products/2000319635724"
+  },
+  {
+    "id": "UIKA-29",
+    "name": "on队服",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/collections/bang-dream/products/2000324922680",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      6,
+      3
+    ],
+    "pack": "UIKA-29",
+    "radius": 81,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/07_BD_TR_ON_Tinbadge_vol2_sample_ari.jpg?v=1789461539",
+    "series": "Our Notes",
+    "appearanceKey": "演出服 · 56mm",
+    "releaseDate": "2026-09-18",
+    "dateBasis": "秋叶原快闪开售",
+    "source": "https://bushiroad-creative.com/104468/"
+  },
+  {
+    "id": "UIKA-30",
+    "name": "7th普",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/products/2000326309854",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      6,
+      4
+    ],
+    "pack": "UIKA-30",
+    "radius": 97,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/am_virtus_can_ari.jpg?v=1789369142",
+    "series": "7th Virtus",
+    "appearanceKey": "普 · 56mm",
+    "releaseDate": "2026-09-25",
+    "dateBasis": "先行通販开售",
+    "source": "https://bang-dream.com/events/avemujica_7th/"
+  },
+  {
+    "id": "UIKA-31",
+    "name": "7th闪",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/products/2000326309854",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      6,
+      5
+    ],
+    "pack": "UIKA-30",
+    "radius": 97,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/am_virtus_can_ari.jpg?v=1789369142",
+    "series": "7th Virtus",
+    "appearanceKey": "闪 · 56mm",
+    "releaseDate": "2026-09-25",
+    "dateBasis": "先行通販开售",
+    "source": "https://bang-dream.com/events/avemujica_7th/"
+  },
+  {
+    "id": "UIKA-32",
+    "name": "鸡狗对邦2bd店特",
+    "mm": "76",
+    "old": "76",
+    "sourceUrl": "https://bang-dream.com/discographies/4218/",
+    "guide": "picture/IMG_1032.JPG",
+    "cell": [
+      2,
+      1
+    ],
+    "series": "对邦 2 蓝光",
+    "appearanceKey": "A 店特典 · 76mm",
+    "releaseDate": "2026-09-30",
+    "dateBasis": "Animate 店特随蓝光发售",
+    "source": "https://bang-dream.com/discographies/4218/",
+    "pack": "UIKA-32",
+    "radius": 171,
+    "imageUrl": "https://bang-dream.com/wordpress/wp-content/uploads/2026/08/25095331/8e521f41-cea6ba3f-467529d9-351ef9db-1024x985.png"
+  },
+  {
+    "id": "UIKA-33",
+    "name": "剧场版",
+    "mm": "56",
+    "old": "56",
+    "sourceUrl": "https://bushiroad-store.com/collections/badge/products/2000327491794",
+    "guide": "picture/IMG_1031.JPG",
+    "cell": [
+      6,
+      6
+    ],
+    "pack": "UIKA-33",
+    "radius": 114,
+    "imageUrl": "https://bushiroad-store.com/cdn/shop/files/AveMujica_movie_can_ari.jpg?v=1790310709",
+    "reviewedMatch": true,
+    "series": "剧场版",
+    "appearanceKey": "闪 · 56mm",
+    "releaseDate": "2026-10-02",
+    "dateBasis": "官方公布套装",
+    "source": "https://prtimes.jp/main/html/rd/p/000009787.000014827.html",
+    "reviewedRect": [
+      243,
+      240,
+      479,
+      476
+    ]
+  }
+]

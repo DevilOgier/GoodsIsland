@@ -13,6 +13,7 @@ export type CatalogResult = {
   title: string;
   count: number;
   generatedAt: string;
+  checkedAt?: string;
   fingerprint: string;
   error?: string;
   retryAfter?: string;
@@ -31,7 +32,7 @@ export function recipeKey(recipe: CatalogRecipe) {
 }
 export function catalogDirectory() {
   return resolve(
-    process.env.CATALOG_EXPORT_DIR ??
+    /* turbopackIgnore: true */ process.env.CATALOG_EXPORT_DIR ??
       resolve(process.env.STORAGE_LOCAL_DIR ?? '.local/assets', 'catalog-jobs'),
   );
 }
@@ -105,4 +106,20 @@ export async function acquireCatalogLease() {
 export function catalogCycle(now = new Date()) {
   // 03:00 Asia/Shanghai, represented as UTC+8 without depending on host timezone.
   return new Date(now.getTime() + 5 * 3600000).toISOString().slice(0, 10);
+}
+export async function markCatalogChanged() {
+  await mkdir(catalogDirectory(), { recursive: true });
+  await writeFile(
+    /* turbopackIgnore: true */ resolve(catalogDirectory(), 'changed'),
+    String(Date.now()),
+    { mode: 0o600 },
+  );
+}
+export async function catalogChangedAt() {
+  try {
+    return (await stat(/* turbopackIgnore: true */ resolve(catalogDirectory(), 'changed'))).mtimeMs;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return 0;
+    throw e;
+  }
 }

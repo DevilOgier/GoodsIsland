@@ -56,8 +56,8 @@ export default function CatalogPage({
             details: (
               <small className={product.releaseDate ? 'catalog-date' : 'catalog-date is-missing'}>
                 {product.releaseDate
-                  ? `发售于 ${product.releaseDate.slice(0, 10)}`
-                  : '发售时间待补录'}
+                  ? `出现于 ${product.releaseDate.slice(0, 10)}`
+                  : '出现时间待补录'}
               </small>
             ),
             quantity: quantityFor(product.id),

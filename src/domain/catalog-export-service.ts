@@ -1,3 +1,4 @@
+import { catalogCaption } from './catalog-batch';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
@@ -6,6 +7,7 @@ import { productInclude } from './query-service';
 import { readObject, putObject } from '../infrastructure/storage';
 import {
   enqueueCatalog,
+  catalogChangedAt,
   readCatalogRecord,
   saveCatalogResult,
   catalogCycle,
@@ -61,6 +63,8 @@ export async function catalogStatus(key: string) {
   return result?.generatedAt
     ? {
         status: 'ready',
+        refreshing: catalogNeedsRefresh(result, new Date(), await catalogChangedAt()),
+        error: result.error,
         generatedAt: result.generatedAt,
         count: result.count,
         title: result.title,
@@ -96,15 +100,19 @@ export async function generateCatalog(key: string) {
   if (!recipe) return;
   const previous = await readCatalogRecord<CatalogResult>(key, 'result');
   try {
+    const checkedAt = new Date().toISOString();
     const products = await catalogProducts(recipe);
     ensure(products.length > 0 && products.length <= 500, '没有可导出的商品或超过长图上限');
-    const fingerprint = createHash('sha256').update(JSON.stringify(products)).digest('hex');
+    const fingerprint = createHash('sha256')
+      .update('caption-v4')
+      .update(JSON.stringify(products))
+      .digest('hex');
     if (previous?.generatedAt && previous.fingerprint === fingerprint) {
       await saveCatalogResult(key, {
         ...previous,
         error: undefined,
         retryAfter: undefined,
-        generatedAt: new Date().toISOString(),
+        checkedAt,
       });
       return;
     }
@@ -129,7 +137,11 @@ export async function generateCatalog(key: string) {
           throw Error(product.name + '：图片读取失败');
         }
       }
-      items.push({ name: product.name, date: product.releaseDate?.toISOString(), image });
+      items.push({
+        name: catalogCaption(product),
+        date: product.releaseDate?.toISOString(),
+        image,
+      });
     }
     const png = await renderCatalogPng(
       renderCatalogSheet(items, recipe.title, 1, 1, recipe.showDate),
@@ -141,6 +153,7 @@ export async function generateCatalog(key: string) {
       title: recipe.title,
       count: products.length,
       fingerprint,
+      checkedAt,
       generatedAt: new Date().toISOString(),
     });
   } catch (error) {
@@ -161,7 +174,9 @@ export async function enqueueDefaultCatalogs() {
   for (const p of products)
     for (const character of ['', p.series.character.id]) {
       const id = p.productType + ':' + character;
-      groups.set(id, [...(groups.get(id) ?? []), p]);
+      const group = groups.get(id);
+      if (group) group.push(p);
+      else groups.set(id, [p]);
     }
   for (const [key, values] of groups) {
     if (values.length > 500) continue;
@@ -171,7 +186,9 @@ export async function enqueueDefaultCatalogs() {
     await enqueueCatalog({ type, character, title: catalogTitle(values), showDate: false });
   }
 }
-export function catalogNeedsRefresh(result: CatalogResult | null, now = new Date()) {
+export function catalogNeedsRefresh(result: CatalogResult | null, now = new Date(), changedAt = 0) {
   if (result?.retryAfter && new Date(result.retryAfter) > now) return false;
-  return !result?.generatedAt || catalogCycle(new Date(result.generatedAt)) !== catalogCycle(now);
+  if (!result?.generatedAt || result.error) return true;
+  const checked = new Date(result.checkedAt ?? result.generatedAt);
+  return checked.getTime() < Math.floor(changedAt) || catalogCycle(checked) !== catalogCycle(now);
 }

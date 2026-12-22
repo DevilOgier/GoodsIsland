@@ -8,7 +8,24 @@ const dataUrlCache = new Map<string, Promise<string>>();
 const fontCssCache = new Map<string, Promise<string>>();
 const exportImageCache = new Map<string, Promise<CachedExportImage>>();
 const posterExportCache = new Map<string, Blob>();
-const maxPosterExports = 6;
+const maxPosterExports = 4;
+// Bound retained promises even if a tab stays open through many drafts and accounts.
+function putBounded<T>(
+  cache: Map<string, Promise<T>>,
+  key: string,
+  value: Promise<T>,
+  limit: number,
+) {
+  cache.set(key, value);
+  while (cache.size > limit) cache.delete(cache.keys().next().value!);
+}
+export function clearPosterCache() {
+  blobCache.clear();
+  dataUrlCache.clear();
+  exportImageCache.clear();
+  fontCssCache.clear();
+  posterExportCache.clear();
+}
 
 export type ExportImageMetrics = {
   imageDownload: number;
@@ -42,7 +59,7 @@ async function fetchBlob(url: string, errorMessage: string) {
       blobCache.delete(url);
       throw error;
     });
-  blobCache.set(url, request);
+  putBounded(blobCache, url, request, 32);
   return request;
 }
 
@@ -64,7 +81,7 @@ async function blobData(url: string, errorMessage: string) {
       dataUrlCache.delete(url);
       throw error;
     });
-  dataUrlCache.set(url, request);
+  putBounded(dataUrlCache, url, request, 96);
   return request;
 }
 
@@ -148,7 +165,7 @@ export async function getExportImage(
     let outputHeight = decoded.height;
     try {
       const scale = Math.min(1, targetWidth / decoded.width, targetHeight / decoded.height);
-      if (scale < 1) {
+      if (scale < 1 && original.type !== 'image/webp') {
         outputWidth = Math.max(1, Math.round(decoded.width * scale));
         outputHeight = Math.max(1, Math.round(decoded.height * scale));
         const canvas = document.createElement('canvas');
@@ -185,7 +202,7 @@ export async function getExportImage(
     exportImageCache.delete(key);
     throw error;
   });
-  exportImageCache.set(key, request);
+  putBounded(exportImageCache, key, request, 36);
   const value = await request;
   return { ...value, cacheHit: false, metrics: value.creationMetrics };
 }
@@ -234,7 +251,7 @@ export function posterFontCss(roles: PosterFontRole[], text?: string, template =
             dataUrlCache.delete(url);
             throw error;
           });
-        dataUrlCache.set(url, request);
+        putBounded(dataUrlCache, url, request, 96);
       }
       const dataUrl = await request;
       if (process.env.NODE_ENV !== 'production')
@@ -262,7 +279,7 @@ export function posterFontCss(roles: PosterFontRole[], text?: string, template =
       fontCssCache.delete(key);
       throw error;
     });
-  fontCssCache.set(key, request);
+  putBounded(fontCssCache, key, request, 3);
   return request;
 }
 

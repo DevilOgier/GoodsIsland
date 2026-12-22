@@ -1,3 +1,4 @@
+import { markCatalogChanged } from '../infrastructure/catalog-export-store';
 import { db } from '../infrastructure/db';
 import { readObject } from '../infrastructure/storage';
 import { enhancementProvider, UnknownSubmission } from '../infrastructure/enhancement';
@@ -68,13 +69,23 @@ async function run() {
     await db.$transaction(async (tx) => {
       await tx.product.updateMany({
         where: { id: job.productId, imageVersion: job.imageVersion, originalId: job.originalId },
-        data: { enhancedId: enhanced.id, thumbnailId: thumb.id },
+        data: { enhancedId: enhanced.id },
+      });
+      await tx.product.updateMany({
+        where: {
+          id: job.productId,
+          imageVersion: job.imageVersion,
+          originalId: job.originalId,
+          selectedSource: 'ENHANCED',
+        },
+        data: { thumbnailId: thumb.id },
       });
       await tx.imageJob.update({
         where: { id: job.id },
         data: { status: 'SUCCEEDED', leaseUntil: null },
       });
     });
+    await markCatalogChanged().catch(() => {});
   } catch (error) {
     await db.imageJob.update({
       where: { id: job.id },
