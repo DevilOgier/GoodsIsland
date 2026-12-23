@@ -51,16 +51,15 @@
 }
 .batch-rows > div {
   display: grid;
-  grid-template-columns: 106px 74px minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-columns: 103px 82px minmax(0, 2fr) minmax(0, 1.5fr) minmax(110px, 1fr);
   gap: 10px;
   align-items: center;
   border-bottom: 1px solid #e9e9e1;
   padding: 12px 0;
 }
-.batch-rows img {
-  width: 74px;
-  height: 74px;
-  object-fit: contain;
+.batch-rows select {
+  width: 100%;
+  margin-bottom: 4px;
 }
 .batch-rows input {
   width: 100%;
@@ -72,7 +71,7 @@
   .batch-rows > div > div {
     grid-column: 1/-1;
   }
-  .batch-import input {
+  .batch-import :is(input, select) {
     font-size: 16px;
   }
 }

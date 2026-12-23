@@ -3,6 +3,8 @@ import { randomUUID, createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { db } from '@/infrastructure/db';
 import { readObject, putObject, uploadUrl } from '@/infrastructure/storage';
+import { cutout } from '../catalog/cutout';
+import type { Outline } from '../catalog/outline';
 import { ensure } from './errors';
 export async function saveAsset(
   userId: string,
@@ -54,7 +56,7 @@ export async function createUpload(userId: string, productId: string, mime: stri
         : await uploadUrl(objectKey, mime),
   };
 }
-export async function completeUpload(userId: string, id: string) {
+export async function completeUpload(userId: string, id: string, outline?: Outline) {
   const intent = await db.uploadIntent.findFirst({ where: { id, userId } });
   ensure(intent, '上传不存在');
   if (intent.status === 'COMPLETED') return { ok: true };
@@ -64,7 +66,8 @@ export async function completeUpload(userId: string, id: string) {
   const meta = await sharp(bytes, { limitInputPixels: 24000000 }).metadata();
   ensure(['png', 'jpeg', 'webp'].includes(meta.format ?? ''), '文件内容不是支持的图片');
   ensure(meta.width && meta.height, '图片无效');
-  const thumb = await sharp(bytes)
+  const prepared = await cutout(bytes, outline);
+  const thumb = await sharp(prepared)
     .rotate()
     .resize(640, 640, { fit: 'inside', withoutEnlargement: true })
     .webp()
@@ -76,10 +79,10 @@ export async function completeUpload(userId: string, id: string) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${intent.productId},0))`;
     const fresh = await tx.uploadIntent.findUnique({ where: { id } });
     if (fresh?.status === 'COMPLETED') return;
-    const asset = await tx.imageAsset.create({
+    const source = await tx.imageAsset.create({
       data: {
         userId,
-        kind: 'ORIGINAL',
+        kind: outline ? 'SOURCE' : 'ORIGINAL',
         objectKey: intent.objectKey,
         mimeType: 'image/' + meta.format,
         width: meta.width!,
@@ -88,6 +91,9 @@ export async function completeUpload(userId: string, id: string) {
         checksum: createHash('sha256').update(bytes).digest('hex'),
       },
     });
+    const asset = outline
+      ? await saveAsset(userId, 'ORIGINAL', prepared, source.id, false, tx)
+      : source;
     const thumbnail = await tx.imageAsset.create({
       data: {
         userId,

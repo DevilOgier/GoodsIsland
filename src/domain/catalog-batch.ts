@@ -1,10 +1,25 @@
 import { z } from 'zod';
+import { presets } from '../catalog/outline';
 const label = z.string().trim().min(1).max(100);
 const image = z
   .string()
   .min(12)
   .max(3200000)
   .regex(/^data:image\/(?:png|webp|jpeg);base64,[A-Za-z0-9+/]+=*$/);
+export const outlineSchema = z.union([
+  z.enum(presets),
+  z
+    .object({
+      cx: z.number().min(0).max(1),
+      cy: z.number().min(0).max(1),
+      rx: z.number().min(0.05).max(0.5),
+      ry: z.number().min(0.05).max(0.5),
+    })
+    .refine(
+      ({ cx, cy, rx, ry }) =>
+        Math.min(cx, 1 - cx) >= rx - 1e-6 && Math.min(cy, 1 - cy) >= ry - 1e-6,
+    ),
+]);
 export const candidateSchema = z.object({
   id: label,
   series: label,
@@ -19,6 +34,7 @@ export const candidateSchema = z.object({
     .url({ protocol: /^https$/ })
     .max(800)
     .or(z.literal('')),
+  outline: outlineSchema.optional(),
   original: image.optional(),
   enhanced: image.optional(),
   preview: image.optional(),

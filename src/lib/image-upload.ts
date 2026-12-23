@@ -1,4 +1,5 @@
-export async function uploadProductImage(file: File, productId: string) {
+import type { Outline } from '@/catalog/outline';
+export async function uploadProductImage(file: File, productId: string, outline?: Outline) {
   if (file.size > 20 * 1024 * 1024) throw Error('图片不能超过20MB');
   const r = await fetch('/api/images', {
     method: 'POST',
@@ -16,7 +17,7 @@ export async function uploadProductImage(file: File, productId: string) {
   const complete = await fetch('/api/images', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'complete', id: j.id }),
+    body: JSON.stringify({ action: 'complete', id: j.id, outline }),
   });
   const result = await complete.json();
   if (!complete.ok) throw Error(result.error);

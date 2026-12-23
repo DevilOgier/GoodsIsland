@@ -2,9 +2,17 @@
 import { useState } from 'react';
 import type { Snapshot } from '../types';
 import { batchSchema, sortCandidates, type Candidate } from '@/domain/catalog-batch';
+import { OutlinePreview, OutlinePicker } from './outline-picker';
+import type { Ellipse } from '@/catalog/outline';
 import './catalog-import.css';
 
-type Row = Candidate & { selected?: boolean; done?: boolean; error?: string; result?: string };
+type Row = Candidate & {
+  detected?: Ellipse;
+  selected?: boolean;
+  done?: boolean;
+  error?: string;
+  result?: string;
+};
 export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => Promise<void> }) {
   const ips = new Map(data.ips.map((i) => [i.id, i.name]));
   const [rows, setRows] = useState<Row[]>([]);
@@ -51,7 +59,12 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
       if (file.size > 48 * 1024 * 1024) throw Error('文件超过 48 MB，请拆成多个批次');
       const b = batchSchema.safeParse(JSON.parse(await file.text()));
       if (!b.success) throw Error('清单格式无效，请检查款式、日期和图片');
-      setRows(b.data.rows);
+      setRows(
+        b.data.rows.map((r) => ({
+          ...r,
+          detected: typeof r.outline === 'object' ? r.outline : undefined,
+        })),
+      );
       const matches = data.characters.filter((c) => c.name === b.data.character);
       setCharacter(matches.length === 1 ? matches[0].id : '');
       setType(data.productTypes.find((t) => t.key === 'BADGE')?.key ?? '');
@@ -66,6 +79,7 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
       character: data.characters.find((c) => c.id === character)?.name ?? '待选择',
       rows: rows.map((r) => ({
         ...r,
+        detected: undefined,
         selected: undefined,
         error: undefined,
         result: undefined,
@@ -106,6 +120,7 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
             data: {
               ...row,
               preview: undefined,
+              detected: undefined,
               approved: true,
               characterId: character,
               productType: type,
@@ -231,7 +246,10 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
                 应用到勾选款
               </button>
             </div>
-            <p>共 {rows.length} 款，按出现时间从新到旧排列。 PNG、JPG 或 WebP 可在待补图处补入。</p>
+            <p>
+              共 {rows.length} 款，按出现时间从新到旧排列。可补入 PNG、JPG 或
+              WebP。轮廓外会变透明，挂链和异形款建议保留原样。
+            </p>
             <div className="batch-rows">
               {displayed.map((r) => (
                 <div key={r.id}>
@@ -245,7 +263,17 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
                     {r.id}
                   </label>
 
-                  <img src={r.original || r.preview} alt="款式核对" loading="lazy" />
+                  <OutlinePreview
+                    src={r.original || r.preview}
+                    outline={r.original ? r.outline : undefined}
+                    alt="款式核对"
+                    size={82}
+                    onDetect={
+                      r.original && !r.detected
+                        ? (detected) => change(r.id, { detected })
+                        : undefined
+                    }
+                  />
                   <div>
                     <input
                       aria-label="系列名"
@@ -279,7 +307,17 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
                     )}
                   </div>
                   <div>
-                    {state(r)} {r.error}
+                    {r.original && (
+                      <OutlinePicker
+                        outline={r.outline}
+                        detected={r.detected}
+                        disabled={r.done}
+                        onChange={(outline) => change(r.id, { outline })}
+                      />
+                    )}
+                    <div>
+                      {state(r)} {r.error}
+                    </div>
                     {!r.done && !r.original && (
                       <input
                         type="file"
@@ -296,6 +334,8 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
                           reader.onload = () =>
                             change(r.id, {
                               original: String(reader.result),
+                              detected: undefined,
+                              outline: undefined,
                               enhanced: undefined,
                               imageSource: '',
                             });

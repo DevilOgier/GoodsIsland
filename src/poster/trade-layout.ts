@@ -15,9 +15,11 @@ export function tradeFamily(id: string) {
 const pad = (n: number) => String(n).padStart(2, '0');
 const fit = (str: string, w: number, size: number) =>
   Math.min(size, w / Math.max(1, visualLength(str) * 1.09));
-export function backdrop(f: string, p: PosterPalette, h: number) {
+export function backdrop(f: string, p: PosterPalette, h: number, rowStarts?: number[]) {
   if (f === 'gingham')
-    return picnicScene(W, h).replaceAll('#9ebbbe', p.secondary).replaceAll('#f0f1e5', p.background);
+    return picnicScene(W, h, rowStarts)
+      .replaceAll('#9ebbbe', p.secondary)
+      .replaceAll('#f0f1e5', p.background);
   if (f === 'polaroid')
     return (
       background(W, Math.min(h, 1560), p) +
@@ -170,7 +172,13 @@ export function tradeSheet(data: PosterData, p: PosterPalette) {
     height = Math.floor(h * scale);
   const shadow = (x: number, y: number, w: number, h: number) =>
     '<g opacity=".12">' + rect(x, y, w, h, '#604f37', 'none', 12) + '</g>';
-  let b = backdrop(f, p, h) + s;
+  let b =
+    backdrop(
+      f,
+      p,
+      h,
+      yList.filter((_, i) => i % 2 === 0),
+    ) + s;
   for (const row of rows) {
     const { index: i, item, name, notes, height: ch } = row;
     const x = i % 2 ? 742 : i === rows.length - 1 ? 420 : 98;

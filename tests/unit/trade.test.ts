@@ -147,3 +147,18 @@ test('长图优先保留完整款式与尺寸，日期单独一行', () => {
   for (const value of ['Vol.1', '56mm', '2026-09-25', '正比闪', '44×70mm'])
     assert.ok(svg.includes('>' + value + '</text>'), value);
 });
+test('田园长图用一整幅格纹，花枝跟随实际行距，短图保留野餐巾', () => {
+  const d = data(33, 'sheet');
+  d.template = 'gingham';
+  d.items[2].note = '多行说明'.repeat(8);
+  for (const palette of ['sage', 'blue', 'pink', 'yellow']) {
+    const svg = renderPoster({ ...d, config: { ...d.config, palette } });
+    assert.equal(svg.match(/id="cloth"/g)?.length, 1);
+    assert.equal(svg.match(/data-picnic="sprig"/g)?.length, 16);
+    assert.match(svg, /url\(#linen-light\)/);
+    assert.doesNotMatch(svg, /rotate\(-19 1330 960\)|NaN|undefined/);
+  }
+  const short = renderPoster({ ...data(2, 'cards'), template: 'gingham' });
+  assert.doesNotMatch(short, /linen-light/);
+  assert.match(short, /rotate\(-19 1330 960\)/);
+});

@@ -80,6 +80,22 @@ test('磁盘图片流程：上传凭证、原图、缩略图与数据库关联',
       (await sharp(await readObject(saved.thumbnail.objectKey)).metadata()).format,
       'webp',
     );
+    const second = await createUpload(user.id, product.id, 'image/png');
+    const next = await db.uploadIntent.findUniqueOrThrow({ where: { id: second.id } });
+    await putObject(next.objectKey, bytes, 'image/png');
+    await completeUpload(user.id, second.id, 'circle');
+    const edited = await db.product.findUniqueOrThrow({
+      where: { id: product.id },
+      include: { original: { include: { source: true } }, thumbnail: true },
+    });
+    assert.equal(edited.thumbnail?.sourceId, edited.originalId);
+    assert.equal(edited.original?.source?.objectKey, next.objectKey);
+    assert.ok(edited.original);
+    const pixels = await sharp(await readObject(edited.original.objectKey))
+      .raw()
+      .toBuffer();
+    assert.equal(pixels[3], 0);
+    assert.ok(Math.abs(pixels[(16 * 32 + 16) * 4 + 3] - 128) <= 1);
   } finally {
     await db.uploadIntent.deleteMany({ where: { userId: user.id } });
     await db.product.delete({ where: { id: product.id } });

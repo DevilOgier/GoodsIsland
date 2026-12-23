@@ -1,5 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { OutlinePicker, OutlinePreview } from './admin/outline-picker';
+import type { Ellipse, Outline } from '@/catalog/outline';
 import { Upload, X, Plus } from 'lucide-react';
 import type { Snapshot } from './types';
 import { uploadProductImage } from '@/lib/image-upload';
@@ -22,6 +24,14 @@ export default function ProductEditor({
   const [newType, setNewType] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState('');
+  const [outline, setOutline] = useState<Outline>();
+  const [detected, setDetected] = useState<Ellipse>();
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [savedId, setSavedId] = useState<string | undefined>(id);
@@ -64,7 +74,7 @@ export default function ProductEditor({
               setSavedId(result.id);
               if (file) {
                 try {
-                  await uploadProductImage(file, result.id);
+                  await uploadProductImage(file, result.id, outline);
                 } catch (e) {
                   throw Error(
                     '商品已保存，图片尚未上传：' + (e as Error).message + '。可以直接重试保存。',
@@ -80,9 +90,16 @@ export default function ProductEditor({
             }
           }}
         >
-          <label className="product-upload-zone">
-            {preview ? (
-              <img src={preview} alt="待上传商品预览" />
+          <label className="product-upload-zone" style={{ flexDirection: 'column', gap: 6 }}>
+            {file && preview ? (
+              <OutlinePreview
+                key={preview}
+                src={preview}
+                onDetect={setDetected}
+                outline={outline}
+                alt="待上传商品预览"
+                size={130}
+              />
             ) : existing?.originalId ? (
               <img src={'/api/images/' + existing.originalId} alt="当前原图" />
             ) : (
@@ -97,14 +114,24 @@ export default function ProductEditor({
               onChange={(e) => {
                 const f = e.target.files?.[0] ?? null;
                 setFile(f);
-                if (f) {
-                  const reader = new FileReader();
-                  reader.onload = () => setPreview(String(reader.result));
-                  reader.readAsDataURL(f);
-                }
+                setOutline(undefined);
+                setDetected(undefined);
+                setPreview(f ? URL.createObjectURL(f) : '');
               }}
             />
           </label>
+          {file && (
+            <label style={{ marginBottom: 16 }}>
+              图片轮廓
+              <OutlinePicker
+                detected={detected}
+                outline={outline}
+                onChange={setOutline}
+                disabled={busy}
+              />
+              <small>轮廓外会变透明，异形款建议选原样。</small>
+            </label>
+          )}
           <div className="form-grid">
             <label>
               所属系列

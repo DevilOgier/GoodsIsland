@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
+import { cutout } from '../catalog/cutout';
 import { ensure } from './errors';
 import { saveAsset } from './image-service';
 import { publishSchema } from './catalog-batch';
@@ -24,9 +25,12 @@ export async function importProduct(
   nameFor: (id: string, type: string) => Promise<string>,
 ) {
   const d = publishSchema.parse(raw);
-  const original = await decode(d.original);
-  const checksum = createHash('sha256').update(original).digest('hex');
-  const enhanced = d.enhanced ? await decode(d.enhanced) : undefined;
+  const source = await decode(d.original);
+  const original = await cutout(source, d.outline);
+  const checksum = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+  const sourceChecksum = checksum(source);
+  const rawHd = d.enhanced ? await decode(d.enhanced) : undefined;
+  const enhanced = rawHd && (await cutout(rawHd, d.outline));
   const thumb = await sharp(original)
     .rotate()
     .resize(640, 640, { fit: 'inside', withoutEnlargement: true })
@@ -40,7 +44,11 @@ export async function importProduct(
     where: {
       productType,
       series: { characterId },
-      OR: [{ series: { name: d.series }, appearanceKey }, { original: { checksum } }],
+      OR: [
+        { series: { name: d.series }, appearanceKey },
+        { original: { checksum: { in: [checksum(original), sourceChecksum] } } },
+        { original: { source: { kind: 'SOURCE', checksum: sourceChecksum } } },
+      ],
     },
   });
   if (prior) return { id: prior.id, existing: true };
@@ -59,7 +67,10 @@ export async function importProduct(
     releaseDate: d.releaseDate,
     description,
   });
-  const orig = await saveAsset(userId, 'ORIGINAL', original, undefined, false, tx);
+  const sourceAsset = d.outline
+    ? await saveAsset(userId, 'SOURCE', source, undefined, false, tx)
+    : undefined;
+  const orig = await saveAsset(userId, 'ORIGINAL', original, sourceAsset?.id, false, tx);
   const hd = enhanced ? await saveAsset(userId, 'ENHANCED', enhanced, orig.id, false, tx) : null;
   if (hd && enhanced) {
     const preview = await sharp(enhanced)

@@ -5,6 +5,8 @@ import sharp from 'sharp';
 import { batchSchema, sortCandidates } from '../../src/domain/catalog-batch';
 import { renderCatalogSheet } from '../../src/catalog/export';
 import { renderCatalogPng } from '../../src/domain/catalog-export-service';
+import { cutout } from '../../src/catalog/cutout';
+import { fitBadge } from './outline';
 import plan from './uika-33.json';
 
 const root = process.argv[2];
@@ -23,6 +25,8 @@ const known: Record<string, { series: string; appearanceKey: string }> = JSON.pa
     return '{}';
   }),
 );
+for (const key of ['original', 'enhanced'])
+  await fs.mkdir(output('cutouts/' + key), { recursive: true });
 const rows = [];
 const encode = (b: Buffer, mime = 'png') =>
   'data:image/' + mime + ';base64,' + b.toString('base64');
@@ -32,7 +36,16 @@ for (const p of plan) {
   const file = output('original/' + m.id + '.png');
   const original = await fs.readFile(file);
   const meta = await sharp(original).metadata();
-  const enhanced = await sharp(output('enhanced/' + m.id + '.png'))
+  const outline =
+    p.shape === 'circle' || (m.matched && p.radius && p.shape !== 'keep')
+      ? await fitBadge(original, m.matched ? p.radius : undefined)
+      : undefined;
+  const rawHd = await fs.readFile(output('enhanced/' + m.id + '.png'));
+  const clipped = await cutout(original, outline);
+  const clippedHd = await cutout(rawHd, outline);
+  await fs.writeFile(output('cutouts/original/' + m.id + '.png'), clipped);
+  await fs.writeFile(output('cutouts/enhanced/' + m.id + '.png'), clippedHd);
+  const enhanced = await sharp(rawHd)
     .resize(1200, 1200, { fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 95 })
     .toBuffer();
@@ -42,13 +55,14 @@ for (const p of plan) {
       .png()
       .toBuffer(),
   );
-  const sheet = encode(await sharp(enhanced).resize(332, 332, { fit: 'inside' }).png().toBuffer());
+  const sheet = encode(await sharp(clippedHd).resize(332, 332, { fit: 'inside' }).png().toBuffer());
   rows.push({
     ...m,
     ...p,
     series: known[m.id]?.series ?? p.series,
     appearanceKey: known[m.id]?.appearanceKey ?? p.appearanceKey,
     existing: !!known[m.id],
+    outline,
     sha256: createHash('sha256').update(original).digest('hex'),
     original: m.matched && !known[m.id] ? encode(original) : undefined,
     enhanced: m.matched && !known[m.id] ? encode(enhanced, 'webp') : undefined,
@@ -75,6 +89,7 @@ await fs.writeFile(
         matched,
         existing,
         sha256,
+        outline,
         reviewedMatch,
         pixels,
         large,
@@ -100,6 +115,7 @@ await fs.writeFile(
         matched,
         existing,
         sha256,
+        outline,
         reviewedMatch,
         pixels,
         large,
@@ -148,7 +164,7 @@ const cards = rows
       r,
     ) => `<article data-set="全部 ${r.existing ? '已有' : r.matched && r.releaseDate ? '' : '待复核'} ${r.matched ? '官方' : '待补图'} ${r.releaseDate ? '有日期' : '待补日期'} ${!r.existing && r.matched && r.releaseDate ? '可试导' : ''} ${r.mm !== r.old ? '尺寸变化' : ''}">
 <div><b>${r.id}${r.existing ? ' · 已有，跳过' : ''}</b><time>${r.releaseDate || '待补日期'}</time></div><h2>${esc(r.series)} · ${esc(r.appearanceKey)}</h2>
-<div class="images">${['guide', 'original', 'enhanced'].map((k, i) => `<a href="${k}/${r.id}.png"><img loading="lazy" src="${k}/${r.id}.png">${['参考格', r.matched ? '官方裁图' : '参考裁图', '4× 增强'][i]}</a>`).join('')}</div>
+<div class="images">${['guide', 'original', 'cutouts/original', 'cutouts/enhanced'].map((k, i) => `<a href="${k}/${r.id}.png"><img loading="lazy" src="${k}/${r.id}.png">${['参考格', r.matched ? '官方裁图' : '参考裁图', r.outline ? '圆形裁剪' : '保留外形', '4× 增强'][i]}</a>`).join('')}</div>
 <p>${r.dateBasis} ${r.source ? '<a href="' + esc(r.source) + '">日期证据 ↗</a>' : ''}</p>
 <p>${r.matched ? '<a href="' + esc(r.imageSource) + '">原始套图 ↗</a>' : '仅供识别，缺独立素材'} · ${r.pixels} px · ${r.large ? '优先原图' : '建议对照增强'}</p>
 ${r.old !== r.mm ? '<em>尺寸有变化，旧表 ' + r.old + ' mm，新表 ' + r.mm + ' mm</em>' : ''}
@@ -161,7 +177,7 @@ await fs.writeFile(
   output('review.html'),
   `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>三角初华 · 33 款复核</title><style>
 body{background:#f5f4ec;color:#33392d;margin:auto;padding:22px;max-width:1350px;font:15px/1.65 system-ui}header{padding:12px}h1{font-size:clamp(23px,4vw,36px);margin:8px 0}small,b{letter-spacing:2px;color:#687954}nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,a{color:#536a42}button{font:inherit;border:0;padding:9px 14px;border-radius:12px;cursor:pointer;background:white}button.on{color:white;background:#566846}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:16px}article{padding:19px;border-radius:16px;background:#fffefa}time{float:right;color:#86513e}h2{font-size:18px;margin:8px 0 12px}p{margin:7px 0}article p,details,.images{font-size:13px}summary{cursor:pointer}em{color:#af4928}.images{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}.images img{display:block;width:100%;object-fit:contain;aspect-ratio:1;background:white}nav{margin:14px 0}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:16px}article{padding:19px;border-radius:16px;background:#fffefa}time{float:right;color:#86513e}h2{font-size:18px;margin:8px 0 12px}p{margin:7px 0}article p,details,.images{font-size:13px}summary{cursor:pointer}em{color:#af4928}.images{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.images img{display:block;width:100%;object-fit:contain;aspect-ratio:1;background:#e8ece2}nav{margin:14px 0}
 </style><header><small>GOODS ISLAND　/　PRIVATE PROOF</small><h1>三角初华 · 金属吧唧图鉴</h1>
 <p>${stats[0]} 款 · 匹配官方 ${stats[1]} 款 · 核到日期 ${stats[2]} 款 · 可试导 ${stats[3]} 款 · 裁后原图长边达到 332 px 共 ${stats[4]} 款</p>
 <p>按可核实的出现或销售时间倒序，缺日期排末尾。同日按旧表编号排列。点击图片看原尺寸。参考格与增强样张仅用于本地审阅，未发布。放大可能改变小字、闪面和轮廓。</p>

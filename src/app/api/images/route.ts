@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireUser } from '@/infrastructure/auth';
 import { db } from '@/infrastructure/db';
 import { createUpload, completeUpload, requestEnhancement } from '@/domain/image-service';
+import { outlineSchema } from '@/domain/catalog-batch';
 import { ensure } from '@/domain/errors';
 import { fail, originGuard } from '@/lib/http';
 export async function POST(request: Request) {
@@ -14,13 +15,14 @@ export async function POST(request: Request) {
         action: z.enum(['upload', 'complete', 'enhance', 'select', 'retry']),
         id: z.uuid(),
         mime: z.string().optional(),
+        outline: outlineSchema.optional(),
         source: z.enum(['ORIGINAL', 'ENHANCED']).optional(),
       })
       .parse(await request.json());
     if (d.action === 'upload')
       return Response.json(await createUpload(user.id, d.id, d.mime ?? ''));
     if (d.action === 'complete') {
-      const result = await completeUpload(user.id, d.id);
+      const result = await completeUpload(user.id, d.id, d.outline);
       await markCatalogChanged().catch(() => {});
       return Response.json(result);
     }

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { db } from '../../src/infrastructure/db';
+import { readObject } from '../../src/infrastructure/storage';
 import { command } from '../../src/domain/commands';
 import { catalogChangedAt } from '../../src/infrastructure/catalog-export-store';
 import { createCatalogFixture, deleteCatalogFixture } from './catalog-fixture';
@@ -77,6 +78,28 @@ test('图鉴批次按款核准、权限、同款并发去重、拒绝缺图缺�
     assert.ok(p.enhancedId);
     assert.equal(p.releaseDate?.toISOString().slice(0, 10), d.releaseDate);
     assert.equal(await db.imageAsset.count({ where: { userId: user.id } }), 4);
+    const masked = { ...d, appearanceKey: '裁剪', original: await image(40), outline: 'portrait' };
+    const result = (await send(masked)) as { id: string };
+    const cropped = await db.product.findUniqueOrThrow({
+      where: { id: result.id },
+      include: { original: { include: { source: true } }, enhanced: true, thumbnail: true },
+    });
+    assert.equal(cropped.original?.source?.kind, 'SOURCE');
+    assert.equal(cropped.enhanced?.sourceId, cropped.originalId);
+    assert.equal(cropped.thumbnail?.sourceId, cropped.originalId);
+    for (const asset of [cropped.original, cropped.enhanced, cropped.thumbnail]) {
+      assert.ok(asset);
+      const data = await sharp(await readObject(asset.objectKey))
+        .ensureAlpha()
+        .raw()
+        .toBuffer();
+      assert.equal(data[3], 0);
+      assert.equal(data[4 * ((asset.width / 2) * asset.height + asset.width / 2) + 3], 255);
+    }
+    const again = (await send({ ...masked, outline: 'circle', appearanceKey: '不要重复' })) as {
+      id: string;
+    };
+    assert.equal(again.id, cropped.id);
     assert.ok(await catalogChangedAt());
   } finally {
     await db.product.deleteMany({ where: { seriesId: ctx.series.id } });

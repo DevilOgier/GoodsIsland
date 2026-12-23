@@ -160,26 +160,74 @@ export function flowers(x: number, y: number, s = 1) {
     '</g>'
   );
 }
-export function picnicScene(W: number, H: number) {
+// Keep checks at a fixed scale, in one coordinate system across all rows.
+// The two soft yarns overlap at intersections, with no tile-edge outline.
+const picnicCloth = `<pattern id="cloth" width="104" height="104" patternUnits="userSpaceOnUse" patternTransform="rotate(-1)">
+  <rect width="104" height="104" fill="#f0f1e5"/>
+  <rect width="52" height="104" fill="#9ebbbe" opacity=".49"/>
+  <rect width="104" height="52" fill="#9ebbbe" opacity=".49"/>
+  <path d="M5 0v104M47 0v104M0 5h104M0 47h104" stroke="#fffcf2" stroke-width="2" opacity=".34"/>
+</pattern>
+<linearGradient id="linen-light">
+  <stop stop-color="#68795a" stop-opacity=".08"/>
+  <stop offset=".18" stop-color="#fff9e6" stop-opacity=".16"/>
+  <stop offset=".55" stop-color="#fff9e6" stop-opacity=".03"/>
+  <stop offset=".86" stop-color="#fff9e6" stop-opacity=".19"/>
+  <stop offset="1" stop-color="#68795a" stop-opacity=".05"/>
+</linearGradient>`;
+
+function picnicMargins(width: number, rowStarts: number[]) {
+  // Anchor sprigs to the actual seams, including rows expanded by notes.
+  return rowStarts
+    .slice(1)
+    .map((top, i) => {
+      const x = i % 2 ? width - 45 : 45;
+      const y = top - 29;
+      const turn = i % 2 ? -1 : 1;
+      const bouquet =
+        i % 3 === 1
+          ? twig(0, 66, 14, 1.18) +
+            twig(0, 24, -34, 0.83) +
+            daisy(17, -58, 0.78) +
+            daisy(-5, 19, 0.46)
+          : flowers(-11, 0, i % 3 ? 0.85 : 1.08);
+      return (
+        `<g data-picnic="sprig" transform="translate(${x} ${y}) scale(${turn} 1) rotate(${(i % 3) * 14 - 14})">
+      ${bouquet}${daisy(53, 3, 0.37)}
+    </g>` + daisy(width - x, y + (i % 2 ? 121 : -107), 0.53)
+      );
+    })
+    .join('');
+}
+
+export function picnicScene(W: number, H: number, rowStarts?: number[]) {
   const dx = W - 1440,
     dy = H - 1080;
   let b =
-    '<defs><pattern id="cloth" width="82" height="82" patternUnits="userSpaceOnUse" patternTransform="rotate(-1)"><rect width="82" height="82" fill="#f0f1e5"/><rect width="41" height="82" fill="#9ebbbe" opacity=".61"/><rect width="82" height="41" fill="#9ebbbe" opacity=".61"/><path d="M0 2H82M2 0V82M0 43H82M43 0V82" stroke="#fbfcf1" opacity=".8" stroke-width="3"/></pattern><pattern id="weave" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 1H7M1 0V7" stroke="#fff" stroke-width=".7" opacity=".5"/><path d="M0 5H7M5 0V7" stroke="#54777a" stroke-width=".5" opacity=".24"/></pattern><pattern id="paper-grain" width="61" height="53" patternUnits="userSpaceOnUse"><path d="M5 4l3-1M28 18l2 3M40 39l4-2M12 44l2 1" stroke="#b4a984" opacity=".28" stroke-width=".8"/><circle cx="35" cy="9" r=".8" fill="#c5b794"/></pattern><pattern id="wicker" width="25" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)"><rect width="25" height="22" fill="#a57c50"/><path d="M0 5H25M0 13H25" stroke="#d5b087" stroke-width="5"/><path d="M7 0V22" stroke="#775839" stroke-width="2" opacity=".6"/></pattern><linearGradient id="leaf-tone" x2="1" y2="1"><stop stop-color="#a9b98d"/><stop offset=".5" stop-color="#869569"/><stop offset="1" stop-color="#596e4e"/></linearGradient><radialGradient id="tea"><stop stop-color="#faf0bf"/><stop offset="1" stop-color="#d9bb74"/></radialGradient></defs>';
+    '<defs>' +
+    (rowStarts
+      ? picnicCloth
+      : '<pattern id="cloth" width="82" height="82" patternUnits="userSpaceOnUse" patternTransform="rotate(-1)"><rect width="82" height="82" fill="#f0f1e5"/><rect width="41" height="82" fill="#9ebbbe" opacity=".61"/><rect width="82" height="41" fill="#9ebbbe" opacity=".61"/><path d="M0 2H82M2 0V82M0 43H82M43 0V82" stroke="#fbfcf1" opacity=".8" stroke-width="3"/></pattern>') +
+    '<pattern id="weave" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 1H7M1 0V7" stroke="#fff" stroke-width=".7" opacity=".5"/><path d="M0 5H7M5 0V7" stroke="#54777a" stroke-width=".5" opacity=".24"/></pattern><pattern id="paper-grain" width="61" height="53" patternUnits="userSpaceOnUse"><path d="M5 4l3-1M28 18l2 3M40 39l4-2M12 44l2 1" stroke="#b4a984" opacity=".28" stroke-width=".8"/><circle cx="35" cy="9" r=".8" fill="#c5b794"/></pattern><pattern id="wicker" width="25" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)"><rect width="25" height="22" fill="#a57c50"/><path d="M0 5H25M0 13H25" stroke="#d5b087" stroke-width="5"/><path d="M7 0V22" stroke="#775839" stroke-width="2" opacity=".6"/></pattern><linearGradient id="leaf-tone" x2="1" y2="1"><stop stop-color="#a9b98d"/><stop offset=".5" stop-color="#869569"/><stop offset="1" stop-color="#596e4e"/></linearGradient><radialGradient id="tea"><stop stop-color="#faf0bf"/><stop offset="1" stop-color="#d9bb74"/></radialGradient></defs>';
   b += rect(0, 0, W, H, 'url(#cloth)') + rect(0, 0, W, H, 'url(#weave)');
-  b +=
-    '<g transform="translate(' +
-    dx +
-    ' ' +
-    dy +
-    ')"><g transform="rotate(-19 1330 960)">' +
-    rect(1160, 758, 355, 460, '#f1e6d2', '#cdbfa6');
-  for (let i = 0; i < 9; i++) b += rect(1160 + i * 43, 758, 16, 460, '#d5bbaa');
-  for (let i = 0; i < 11; i++)
+  if (rowStarts) {
+    b += rect(0, 0, W, H, 'url(#linen-light)') + picnicMargins(W, rowStarts);
+  } else {
     b +=
-      '<path d="M1160 ' +
-      (758 + i * 43) +
-      'h355" stroke="#d5bbaa" stroke-width="15" opacity=".65"/>';
-  b += rect(1180, 781, 315, 414, 'url(#weave)') + '</g></g>';
+      '<g transform="translate(' +
+      dx +
+      ' ' +
+      dy +
+      ')"><g transform="rotate(-19 1330 960)">' +
+      rect(1160, 758, 355, 460, '#f1e6d2', '#cdbfa6');
+    for (let i = 0; i < 9; i++) b += rect(1160 + i * 43, 758, 16, 460, '#d5bbaa');
+    for (let i = 0; i < 11; i++)
+      b +=
+        '<path d="M1160 ' +
+        (758 + i * 43) +
+        'h355" stroke="#d5bbaa" stroke-width="15" opacity=".65"/>';
+    b += rect(1180, 781, 315, 414, 'url(#weave)') + '</g></g>';
+  }
   b +=
     '<path d="M0 0H369Q383 90 298 163Q190 241 0 287Z" fill="url(#wicker)" stroke="#8c6845" stroke-width="4"/>';
   for (let k = 0; k < 4; k++)
@@ -237,15 +285,16 @@ export function picnicScene(W: number, H: number) {
       '" stroke="#fff9d4" stroke-width="4"/>';
   }
   b += '<circle cx="1406" cy="66" r="9" fill="#fff8d1"/>' + twig(1440, 35, 35, 0.6);
-  b +=
-    '<g transform="rotate(11 1327 364)">' +
-    rect(1244, 288, 168, 155, '#f9efdc', '#d8c8a9') +
-    rect(1244, 288, 168, 155, 'url(#paper-grain)') +
-    t(1328, 340, '收藏', 23, ink, fontRoles.handwriting, 'middle') +
-    t(1328, 381, '让日常更甜', 22, ink, fontRoles.handwriting, 'middle') +
-    t(1328, 415, '♡', 23, green, song, 'middle') +
-    rect(1343, 270, 13, 45, '#b48d5f', '#8d6944', 2) +
-    '</g>';
+  if (!rowStarts)
+    b +=
+      '<g transform="rotate(11 1327 364)">' +
+      rect(1244, 288, 168, 155, '#f9efdc', '#d8c8a9') +
+      rect(1244, 288, 168, 155, 'url(#paper-grain)') +
+      t(1328, 340, '收藏', 23, ink, fontRoles.handwriting, 'middle') +
+      t(1328, 381, '让日常更甜', 22, ink, fontRoles.handwriting, 'middle') +
+      t(1328, 415, '♡', 23, green, song, 'middle') +
+      rect(1343, 270, 13, 45, '#b48d5f', '#8d6944', 2) +
+      '</g>';
   b +=
     '<g transform="rotate(-9 1180 170)">' +
     t(1150, 136, 'Good', 29, '#6b898b', fontRoles.latinHandwriting) +
@@ -290,6 +339,7 @@ export function picnicScene(W: number, H: number) {
     leaves(1448, 996, 2, '#8c996f');
   for (let i = 0; i < 9; i++)
     b += daisy(1368 + (i % 3) * 28, 960 - Math.floor(i / 3) * 49, 0.22 + (i % 3) * 0.08);
+  if (rowStarts) return b + flowers(1248, 1057, 0.96) + '</g>';
   b +=
     '<g transform="rotate(-19 1330 977)">' +
     t(1270, 957, 'Same', 25, muted, fontRoles.latinHandwriting) +
