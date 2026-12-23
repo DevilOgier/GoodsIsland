@@ -18,6 +18,8 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
   const [rows, setRows] = useState<Row[]>([]);
   const [character, setCharacter] = useState('');
   const [type, setType] = useState('');
+  const [typeToCreate, setTypeToCreate] = useState('');
+  const [batches, setBatches] = useState<{ key: string; label: string; count: number }[]>([]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState('全部');
@@ -50,24 +52,51 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
   function change(id: string, patch: Partial<Row>) {
     setRows((old) => old.map((r) => (r.id === id ? { ...r, ...patch, error: undefined } : r)));
   }
-  async function read(file: File) {
+  async function read(file?: File | string) {
     setMessage('');
     setBusy(true);
-    setRows([]);
-    setFilter('全部');
     try {
-      if (file.size > 48 * 1024 * 1024) throw Error('文件超过 48 MB，请拆成多个批次');
-      const b = batchSchema.safeParse(JSON.parse(await file.text()));
+      let input;
+      if (file instanceof File) {
+        if (file.size > 48 * 1024 * 1024) throw Error('文件超过 48 MB，请拆成多个批次');
+        input = JSON.parse(await file.text());
+      } else {
+        const response = await fetch(
+          '/api/catalog-inbox' + (file ? '?key=' + encodeURIComponent(file) : ''),
+        );
+        input = await response.json();
+        if (!response.ok) throw Error(input.error);
+        if (!file) {
+          setBatches(input.batches);
+          if (!input.batches.length) setMessage('暂无线上待补批次');
+          return;
+        }
+      }
+      const b = batchSchema.safeParse(input);
       if (!b.success) throw Error('清单格式无效，请检查款式、日期和图片');
+      if (
+        rows.length &&
+        !window.confirm('切换清单会替换当前内容，请先保存尚未发布的修改。继续吗？')
+      )
+        return;
+      setFilter('全部');
+      setDate('');
       setRows(
         b.data.rows.map((r) => ({
           ...r,
           detected: typeof r.outline === 'object' ? r.outline : undefined,
         })),
       );
-      const matches = data.characters.filter((c) => c.name === b.data.character);
+      const matches = data.characters.filter(
+        (c) => c.name === b.data.character && (!b.data.ip || ips.get(c.ipId) === b.data.ip),
+      );
       setCharacter(matches.length === 1 ? matches[0].id : '');
-      setType(data.productTypes.find((t) => t.key === 'BADGE')?.key ?? '');
+      const typeName = b.data.typeName;
+      const known = data.productTypes.find((t) =>
+        typeName ? t.name === typeName : t.key === 'BADGE',
+      );
+      setTypeToCreate(!known && typeName ? typeName : '');
+      setType(known?.key ?? (typeName ? 'new' : ''));
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
@@ -76,6 +105,8 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
   }
   function exportReview() {
     const object = {
+      typeName: type === 'new' ? typeToCreate : data.productTypes.find((t) => t.key === type)?.name,
+      ip: ips.get(data.characters.find((c) => c.id === character)?.ipId ?? ''),
       character: data.characters.find((c) => c.id === character)?.name ?? '待选择',
       rows: rows.map((r) => ({
         ...r,
@@ -101,6 +132,29 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
   async function publish() {
     if (!ready.length || !type || !character || busy) return;
     setBusy(true);
+    let productType = type;
+    if (type === 'new') {
+      try {
+        const response = await fetch('/api/commands', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key':
+              'catalog-type-' + Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
+          },
+          body: JSON.stringify({ operation: 'catalog.type', data: { name: typeToCreate } }),
+        });
+        const created = await response.json();
+        if (!response.ok) throw Error(created.error);
+        productType = created.key;
+        setType(productType);
+        setTypeToCreate('');
+      } catch (e) {
+        setMessage((e as Error).message);
+        setBusy(false);
+        return;
+      }
+    }
     let success = 0,
       failed = 0,
       skipped = 0;
@@ -123,7 +177,7 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
               detected: undefined,
               approved: true,
               characterId: character,
-              productType: type,
+              productType,
             },
           }),
         });
@@ -157,8 +211,29 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
     <details className="batch-import">
       <summary>批量导入图鉴 · 核对与发布</summary>
       <fieldset disabled={busy}>
+        <div className="batch-toolbar">
+          <button type="button" onClick={() => void read()}>
+            线上待补清单
+          </button>
+          {batches.length > 0 && (
+            <select
+              aria-label="打开线上批次"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) void read(e.target.value);
+              }}
+            >
+              <option value="">按类型打开批次</option>
+              {batches.map((b) => (
+                <option key={b.key} value={b.key}>
+                  {b.label} · {b.count} 款
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
         <p>
-          打开本地识别清单，复核款式、日期和图片使用权限。参考裁图仅供核对。未选中的资料留在本机。
+          也可打开本地清单。参考裁图仅供核对，发布前请确认原图使用权限和日期。未发布的修改请保存到本机。
         </p>
         <input
           aria-label="导入识别清单"
@@ -190,6 +265,8 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
               </select>
               <select aria-label="谷子类型" value={type} onChange={(e) => setType(e.target.value)}>
                 <option value="">选择类型</option>
+                <option value="">选择类型</option>
+                {typeToCreate && <option value="new">{typeToCreate}（发布时新建）</option>}
                 {data.productTypes.map((t) => (
                   <option key={t.key} value={t.key}>
                     {t.name}
@@ -353,7 +430,7 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
               disabled={!ready.length || !type || !character}
               onClick={publish}
             >
-              已核准，发布 {ready.length} 款
+              已核准，{type === 'new' ? '新建「' + typeToCreate + '」并' : ''}发布 {ready.length} 款
             </button>
           </>
         )}

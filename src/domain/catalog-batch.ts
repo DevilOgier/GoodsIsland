@@ -41,7 +41,12 @@ export const candidateSchema = z.object({
 });
 export type Candidate = z.infer<typeof candidateSchema>;
 export const batchSchema = z
-  .object({ character: label, rows: z.array(candidateSchema).min(1).max(200) })
+  .object({
+    character: label,
+    ip: label.optional(),
+    typeName: label.max(30).optional(),
+    rows: z.array(candidateSchema).min(1).max(200),
+  })
   .refine((b) => new Set(b.rows.map((r) => r.id)).size === b.rows.length, '清单编号重复');
 export const publishSchema = candidateSchema.extend({
   characterId: z.uuid(),
