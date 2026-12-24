@@ -83,7 +83,7 @@
   margin-top: 16px;
   scroll-margin-top: 16px;
   display: grid;
-  grid-template-columns: 1fr 160px 160px;
+  grid-template-columns: 1fr 172px 134px 124px;
 }
 .cr-tools label {
   position: relative;
@@ -217,21 +217,141 @@ body:has(.cr-detail[open]) {
 }
 .cr-photos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   text-align: center;
   margin: 14px 0;
   color: var(--green);
   font-size: 13px;
 }
+.cr-page .cr-photos button {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px;
+  background: #fff;
+  color: var(--color-primary-hover);
+}
+.cr-photos svg {
+  display: inline;
+  vertical-align: middle;
+}
+.cr-photos b {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  background: var(--green);
+  color: white;
+  border-radius: 7px;
+  font-size: 11px;
+  padding: 4px 6px;
+}
+.cr-page .cr-photos button:only-child {
+  grid-column: 1/-1;
+}
+.cr-page .cr-photos button:nth-child(3):last-child {
+  flex-direction: row;
+  grid-column: 1/-1;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cr-photos button:nth-child(3):last-child img {
+  width: 50px;
+  height: 62px;
+  margin: 0;
+}
 .cr-photos img {
   width: 100%;
   height: clamp(140px, 26vw, 248px);
   object-fit: contain;
   background: white;
-  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   margin-bottom: 4px;
+}
+.cr-viewer {
+  width: min(680px, 98vw);
+  margin: auto;
+  border: 0;
+  border-radius: 18px;
+  color: var(--ink);
+  padding: 12px;
+  overflow: auto;
+  background: var(--panel);
+  max-height: 96dvh;
+}
+.cr-viewer::backdrop {
+  background: rgb(28 32 24 / 72%);
+}
+.cr-page .cr-viewer .cr-bar {
+  padding: 0 0 8px;
+  border: 0;
+}
+.cr-page .cr-viewer .cr-bar:last-of-type {
+  padding: 6px 0 0;
+}
+.cr-pan {
+  margin-top: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: 56dvh;
+  min-height: 100px;
+  background: white;
+  border-radius: 12px;
+}
+.cr-pan > div {
+  aspect-ratio: 1;
+  position: relative;
+}
+.cr-pan img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cr-pan img[hidden] {
+  display: none;
+}
+.cr-switch {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cr-page .cr-switch button {
+  padding: 7px 10px;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+.cr-page button[aria-pressed='true'] small {
+  color: white;
+}
+.cr-pick {
+  margin-block: 12px;
+}
+.cr-pick .cr-switch {
+  margin-top: 8px;
+}
+.cr-pick strong {
+  font-size: 15px;
+}
+.cr-page .cr-notes {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  margin: 12px 0;
+}
+.cr-page .cr-notes textarea {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  padding: 10px;
+  resize: vertical;
+  width: 100%;
+  font-size: 16px;
 }
 .cr-issue {
   padding: 12px 16px;
@@ -271,7 +391,7 @@ body:has(.cr-detail[open]) {
   gap: 6px;
   font-size: 13px;
 }
-.cr-body label:nth-last-child(-n + 2) {
+.cr-body label:last-child {
   grid-column: 1/-1;
 }
 .cr-body :is(select, input, textarea) {
@@ -299,8 +419,35 @@ body:has(.cr-detail[open]) {
     padding: 6px 9px;
   }
   .cr-tools {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1.35fr 1fr 1fr;
     gap: 8px;
+  }
+  .cr-page .cr-tools select {
+    font-size: 13px;
+    padding: 4px;
+  }
+  .cr-detail form > .cr-bar:last-child {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .cr-detail form > .cr-bar:last-child .cr-switch {
+    width: 100%;
+  }
+  .cr-page .cr-photos button {
+    font-size: 13px;
+  }
+  .cr-page .cr-pick .cr-switch button {
+    font-size: 13px;
+    padding: 7px;
+  }
+  .cr-page .cr-pick button:has(small) {
+    flex: 1 1 45%;
+  }
+  .cr-page .cr-photos button:nth-child(3):last-child {
+    gap: 7px;
+  }
+  .cr-page .cr-switch button small {
+    font-size: 12px;
   }
   .cr-tools label {
     grid-column: 1/-1;

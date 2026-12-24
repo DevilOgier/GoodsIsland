@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { currentUser } from '@/infrastructure/auth';
-import { readReviewIndex, readProgress } from '@/infrastructure/catalog-review';
+import { matchedPairs, readReviewIndex, readProgress } from '@/infrastructure/catalog-review';
 import CatalogReview from '@/components/admin/catalog-review';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +23,7 @@ export default async function Page() {
     <CatalogReview
       key={index.batch + user.id}
       index={index}
+      matched={await matchedPairs(index.rows.flatMap((r) => (r.catalogId ? [r.catalogId] : [])))}
       initial={await readProgress(index, user.id)}
     />
   );

@@ -4,7 +4,13 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { emptyNote, reviewIndex, reviewNote } from '../../src/catalog/review';
+import {
+  emptyNote,
+  reviewIndex,
+  reviewNote,
+  reviewProblem,
+  trialPair,
+} from '../../src/catalog/review';
 import {
   readReviewIndex,
   readReviewPhoto,
@@ -45,7 +51,24 @@ test('private review is scoped to the manifest, batch and administrator', async 
       photos: [{ label: '原格', file }],
     };
     const other = { ...row, id: '1033-01-03', photos: [] };
-    const input = { batch, character: '角色', rows: [row, other] };
+    const trial = {
+      ...row,
+      id: '1030-02-02',
+      group: 'trial',
+      selection: 'original',
+      photos: [
+        { label: '原图', file: '1030-02-02-original.png' },
+        { label: '增强图', file: '1030-02-02-enhanced.webp' },
+      ],
+      prompt: {
+        question: '确认规格',
+        options: [
+          { label: '56 mm 徽章', source: '原格', size: '56 mm', type: '徽章' },
+          { label: '57 mm 徽章挂件', source: '店特', size: '57 mm', type: '徽章挂件' },
+        ],
+      },
+    };
+    const input = { batch, character: '角色', rows: [row, other, trial] };
     assert.equal(reviewIndex.safeParse({ ...input, rows: [row, row] }).success, false);
     await mkdir(join(dir, batch), { recursive: true });
     await writeFile(join(dir, 'index.json'), JSON.stringify(input));
@@ -67,6 +90,38 @@ test('private review is scoped to the manifest, batch and administrator', async 
     ]);
     assert.deepEqual(await readProgress(index, user), { [row.id]: value, [other.id]: emptyNote });
     assert.deepEqual(await readProgress(index, randomUUID()), {});
+    const pair = trialPair(batch, index.rows[2]);
+    assert.ok(pair?.enhanced);
+    assert.equal(pair.selection, 'original');
+    assert.match(
+      reviewProblem(index.rows[2], { ...emptyNote, state: 'done', image: 'original' }, pair),
+      /结论/,
+    );
+    assert.match(
+      reviewProblem(index.rows[2], { ...emptyNote, state: 'done', decision: '56 mm 徽章' }, pair),
+      /图片/,
+    );
+    const answer = {
+      ...emptyNote,
+      note: '注意小字',
+      state: 'done',
+      image: 'enhanced',
+      decision: '57 mm 徽章挂件',
+    };
+    const update = { batch, id: trial.id, value: answer };
+    await assert.rejects(
+      saveReview({ ...update, value: { ...answer, decision: '任意尺寸' } }, user),
+    );
+    await assert.rejects(
+      saveReview({ batch, id: row.id, value: { ...value, image: 'enhanced' } }, user),
+    );
+    await saveReview(update, user);
+    const saved = await readProgress(index, user);
+    assert.deepEqual(saved[trial.id], answer);
+    assert.deepEqual(saved[row.id], value);
+    assert.equal(trialPair(batch, index.rows[2])?.selection, 'original');
+    await saveReview({ ...update, value: { ...emptyNote, state: 'hold', image: 'replace' } }, user);
+    assert.equal((await readProgress(index, user))[trial.id].image, 'replace');
   } finally {
     if (old === undefined) delete process.env.STORAGE_LOCAL_DIR;
     else process.env.STORAGE_LOCAL_DIR = old;
