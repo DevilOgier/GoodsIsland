@@ -65,6 +65,7 @@ export async function importProduct(
     productType,
     appearanceKey,
     releaseDate: d.releaseDate,
+    sourcePage: d.sourcePage,
     description,
   });
   const sourceAsset = d.outline
@@ -88,6 +89,7 @@ export async function importProduct(
       productType,
       appearanceKey,
       releaseDate: data.releaseDate,
+      sourcePage: data.sourcePage,
       description,
       originalId: orig.id,
       thumbnailId: small.id,

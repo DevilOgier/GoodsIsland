@@ -9,6 +9,11 @@ export default function Login({ setup, accounts }: { setup: boolean; accounts: R
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const signup = !setup && mode === 'signup';
+  function afterLogin() {
+    const review = new URLSearchParams(window.location.search).get('next') === '/admin/review';
+    router.replace(review ? '/admin/review' : '/');
+    router.refresh();
+  }
   return (
     <main className="login">
       <div className="login-art">
@@ -49,8 +54,7 @@ export default function Login({ setup, accounts }: { setup: boolean; accounts: R
             });
             const j = await r.json();
             if (!r.ok) throw Error(j.error);
-            router.replace('/');
-            router.refresh();
+            afterLogin();
           } catch (e) {
             setError((e as Error).message);
             setBusy(false);
@@ -79,8 +83,7 @@ export default function Login({ setup, accounts }: { setup: boolean; accounts: R
                     });
                     const result = await response.json();
                     if (!response.ok) throw Error(result.error);
-                    router.replace('/');
-                    router.refresh();
+                    afterLogin();
                   } catch (exception) {
                     setError((exception as Error).message);
                     setBusy(false);

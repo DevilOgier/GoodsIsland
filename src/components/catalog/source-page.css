@@ -1,0 +1,16 @@
+.catalog-description {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.catalog-source-page {
+  display: inline-block;
+  max-width: 100%;
+  padding: 12px 0;
+  min-height: 44px;
+  color: var(--color-primary, #647653);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

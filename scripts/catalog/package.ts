@@ -67,6 +67,7 @@ for (const p of plan) {
     original: m.matched && !known[m.id] ? encode(original) : undefined,
     enhanced: m.matched && !known[m.id] ? encode(enhanced, 'webp') : undefined,
     imageSource: m.matched ? (p.imageUrl ?? '') : '',
+    sourcePage: m.matched ? p.sourceUrl : undefined,
     preview,
     sheet,
     pixels: meta.width + ' × ' + meta.height,

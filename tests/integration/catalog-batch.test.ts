@@ -50,6 +50,7 @@ test('图鉴批次按款核准、权限、同款并发去重、拒绝缺图缺�
       releaseDate: '2026-03-01',
       dateBasis: '发售',
       source: 'https://example.org/',
+      sourcePage: 'https://example.org/products/42',
       imageSource: '',
       approved: true,
     };
@@ -63,6 +64,7 @@ test('图鉴批次按款核准、权限、同款并发去重、拒绝缺图缺�
       { releaseDate: '' },
       { approved: false },
       { source: 'javascript:bad' },
+      { sourcePage: 'https://example.org/badge.webp?v=42' },
     ])
       await assert.rejects(send({ ...d, ...patch }));
     const [a, b] = (await Promise.all([send(d), send(d)])) as { id: string; existing: boolean }[];
@@ -73,18 +75,27 @@ test('图鉴批次按款核准、权限、同款并发去重、拒绝缺图缺�
       include: { thumbnail: true, enhanced: true },
     });
     assert.equal(p.selectedSource, 'ORIGINAL');
+    assert.equal(p.sourcePage, d.sourcePage);
+    assert.equal(p.description, '发售\nhttps://example.org/');
     assert.equal(p.thumbnail?.sourceId, p.originalId);
     assert.equal(p.enhanced?.sourceId, p.originalId);
     assert.ok(p.enhancedId);
     assert.equal(p.releaseDate?.toISOString().slice(0, 10), d.releaseDate);
     assert.equal(await db.imageAsset.count({ where: { userId: user.id } }), 4);
-    const masked = { ...d, appearanceKey: '裁剪', original: await image(40), outline: 'portrait' };
+    const masked = {
+      ...d,
+      sourcePage: undefined,
+      appearanceKey: '裁剪',
+      original: await image(40),
+      outline: 'portrait',
+    };
     const result = (await send(masked)) as { id: string };
     const cropped = await db.product.findUniqueOrThrow({
       where: { id: result.id },
       include: { original: { include: { source: true } }, enhanced: true, thumbnail: true },
     });
     assert.equal(cropped.original?.source?.kind, 'SOURCE');
+    assert.equal(cropped.sourcePage, null);
     assert.equal(cropped.enhanced?.sourceId, cropped.originalId);
     assert.equal(cropped.thumbnail?.sourceId, cropped.originalId);
     for (const asset of [cropped.original, cropped.enhanced, cropped.thumbnail]) {

@@ -68,6 +68,7 @@ export default function ProductEditor({
                 seriesId: series,
                 productType: type,
                 releaseDate: f.get('releaseDate'),
+                sourcePage: f.get('sourcePage'),
                 appearanceKey: f.get('appearanceKey'),
                 description: f.get('description'),
               })) as { id: string };
@@ -203,6 +204,19 @@ export default function ProductEditor({
             />
           </label>
           <label>
+            商品来源链接（选填）
+            <input
+              name="sourcePage"
+              type="url"
+              inputMode="url"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="https:// 商品页、特典说明或公告"
+              maxLength={2048}
+              defaultValue={existing?.sourcePage ?? ''}
+            />
+          </label>
+          <label>
             形象标识
             <input
               name="appearanceKey"
@@ -213,7 +227,12 @@ export default function ProductEditor({
           </label>
           <label>
             描述
-            <input name="description" defaultValue={existing?.description ?? ''} maxLength={2000} />
+            <textarea
+              name="description"
+              defaultValue={existing?.description ?? ''}
+              maxLength={2000}
+              rows={3}
+            />
           </label>
           {error && (
             <p className="error" role="alert">

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sourcePageHost } from '../catalog/source-page';
 export const amount = z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, '请输入有效金额，最多两位小数');
 export const quantity = z.coerce.number().int().min(1).max(100000);
 export const uuid = z.uuid();
@@ -62,10 +63,22 @@ const nullableCalendarDate = z
   )
   .transform((value) => (value ? new Date(value + 'T00:00:00.000Z') : null));
 
+export const sourcePageSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(
+    (url) => !url || !!sourcePageHost(url),
+    '请填写 HTTPS 商品页面或公告链接，不能使用图片直链',
+  )
+  .nullable()
+  .optional();
+
 export const productSchema = z.object({
   seriesId: uuid,
   productType: z.string().min(1).max(100),
   releaseDate: nullableCalendarDate,
+  sourcePage: sourcePageSchema.transform((url) => (url === '' ? null : url)),
   appearanceKey: z.string().min(1).max(100).default('default'),
   description: z.string().max(2000).default(''),
   tagIds: z.array(uuid).max(20).default([]),

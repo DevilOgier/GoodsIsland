@@ -1,6 +1,8 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { catalogDescription, sourcePageHost } from '@/catalog/source-page';
+import './catalog/source-page.css';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Flower2, Search, Plus, SlidersHorizontal, ChevronRight, X, RefreshCw } from 'lucide-react';
 import type { Snapshot, Product } from './types';
@@ -388,6 +390,7 @@ export default function Cabinet({
       );
     else if (selected) {
       const inv = invFor(selected.id);
+      const sourceHost = sourcePageHost(selected.sourcePage);
 
       content = (
         <>
@@ -403,7 +406,9 @@ export default function Cabinet({
                 {selected.series.character.name} · {selected.series.name} ·{' '}
                 {selected.typeDefinition.name}
               </p>
-              <p>{selected.description}</p>
+              <p className="catalog-description">
+                {sourceHost ? catalogDescription(selected.description) : selected.description}
+              </p>
               <div className="tag-row">
                 {selected.tags.map((t) => (
                   <span className="pill" key={t.id}>
@@ -422,6 +427,16 @@ export default function Cabinet({
                     : '尚未补录'}
                 </strong>
               </p>
+              {sourceHost && selected.sourcePage && (
+                <a
+                  className="catalog-source-page"
+                  href={selected.sourcePage}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  商品来源 · {sourceHost} <span aria-hidden="true">↗</span>
+                </a>
+              )}
               <div className="detail-stats">
                 <div>
                   <small>在手数量</small>

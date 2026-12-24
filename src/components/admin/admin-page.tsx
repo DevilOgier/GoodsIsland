@@ -66,6 +66,9 @@ export default function AdminPage({
         <h1>整理图鉴里的喜欢</h1>
         <p>上传商品图、维护系列和类型，名称会自动组合。</p>
         <div className="button-row">
+          <Link href="/admin/review" prefetch={false} className="small-btn">
+            图鉴核对清单
+          </Link>
           <button className="small-btn" onClick={() => onOpenForm('product')}>
             添加商品
           </button>

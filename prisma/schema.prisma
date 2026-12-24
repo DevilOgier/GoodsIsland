@@ -87,6 +87,7 @@ model Product {
   createdAt DateTime @default(now()) @db.Timestamptz
   updatedAt DateTime @updatedAt @db.Timestamptz
   releaseDate DateTime? @db.Date
+  sourcePage String?
   seriesId String @db.Uuid
   series Series @relation(fields: [seriesId], references: [id])
   name String

@@ -1,0 +1,109 @@
+import { readFile, writeFile, mkdir, rename, unlink, stat } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import {
+  reviewIndex,
+  reviewAsset,
+  reviewUpdate,
+  reviewNote,
+  type ReviewIndex,
+} from '../catalog/review';
+import { ensure } from '../domain/errors';
+
+function root() {
+  return resolve(process.env.STORAGE_LOCAL_DIR ?? '.local/assets', 'catalog-inbox', 'review');
+}
+
+async function json(path: string) {
+  try {
+    return JSON.parse(await readFile(/* turbopackIgnore: true */ path, 'utf8'));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw e;
+  }
+}
+
+// Images share one private manifest. Check for a replacement without parsing it
+// for every thumbnail. Per-account notes are always loaded separately.
+let cached: { key: string; index: Promise<ReviewIndex> } | undefined;
+export async function readReviewIndex() {
+  const path = join(root(), 'index.json');
+  const info = await stat(/* turbopackIgnore: true */ path).catch((e) => {
+    if (e.code === 'ENOENT') return null;
+    throw e;
+  });
+  if (!info) return null;
+  const key = [path, info.ino, info.size, info.mtimeMs].join(':');
+  if (cached?.key !== key) {
+    const index = json(path).then((data) => reviewIndex.parse(data));
+    cached = { key, index };
+    index.catch(() => {
+      if (cached?.index === index) cached = undefined;
+    });
+  }
+  return cached.index;
+}
+
+function progressPath(index: ReviewIndex, userId: string) {
+  return join(root(), 'progress', index.batch, z.uuid().parse(userId) + '.json');
+}
+
+export async function readProgress(index: ReviewIndex, userId: string) {
+  const data = await json(progressPath(index, userId));
+  return z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), reviewNote).parse(data ?? {});
+}
+
+// The filesystem inbox runs on one web instance. Serialize read/modify/rename
+// so two tabs saving different items cannot overwrite each other's notes.
+let writing = Promise.resolve();
+export async function saveReview(input: unknown, userId: string) {
+  const update = reviewUpdate.parse(input);
+  const run = writing.then(async () => {
+    const index = await readReviewIndex();
+    ensure(index && index.batch === update.batch, '清单已更新，请刷新后重试', 409);
+    ensure(
+      index.rows.some((r) => r.id === update.id),
+      '没有这个核对项',
+      404,
+    );
+    const progress = await readProgress(index, userId);
+    const path = progressPath(index, userId);
+    await mkdir(join(root(), 'progress', index.batch), { recursive: true });
+    progress[update.id] = update.value;
+    const tmp = path + '.' + randomUUID() + '.tmp';
+    try {
+      await writeFile(tmp, JSON.stringify(progress), { flag: 'wx', mode: 0o600 });
+      await rename(tmp, path);
+    } catch (e) {
+      await unlink(tmp).catch(() => {});
+      throw e;
+    }
+  });
+  writing = run.catch(() => {});
+  return run;
+}
+
+export async function readReviewPhoto(batch: string, name: string) {
+  const file = reviewAsset.safeParse(name);
+  ensure(file.success && reviewIndex.shape.batch.safeParse(batch).success, '核对图不存在', 404);
+  const index = await readReviewIndex();
+  ensure(
+    index?.batch === batch && index.rows.some((r) => r.photos.some((p) => p.file === file.data)),
+    '核对图不存在',
+    404,
+  );
+  const bytes = await readFile(/* turbopackIgnore: true */ join(root(), batch, file.data)).catch(
+    (e) => {
+      if (e.code === 'ENOENT') return null;
+      throw e;
+    },
+  );
+  ensure(bytes, '核对图不存在', 404);
+  const mime = name.endsWith('.png')
+    ? 'image/png'
+    : name.endsWith('.jpg')
+      ? 'image/jpeg'
+      : 'image/webp';
+  return { bytes, mime };
+}

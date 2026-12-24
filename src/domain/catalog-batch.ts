@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { presets } from '../catalog/outline';
+import { sourcePageSchema } from './schemas';
 const label = z.string().trim().min(1).max(100);
 const image = z
   .string()
@@ -26,6 +27,7 @@ export const candidateSchema = z.object({
   appearanceKey: label,
   releaseDate: z.union([z.iso.date(), z.literal('')]),
   dateBasis: z.string().max(100),
+  sourcePage: sourcePageSchema,
   source: z
     .url({ protocol: /^https$/ })
     .max(1000)

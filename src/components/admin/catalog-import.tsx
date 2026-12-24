@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { Snapshot } from '../types';
 import { batchSchema, sortCandidates, type Candidate } from '@/domain/catalog-batch';
+import { sourcePageHost } from '@/catalog/source-page';
 import { OutlinePreview, OutlinePicker } from './outline-picker';
 import type { Ellipse } from '@/catalog/outline';
 import './catalog-import.css';
@@ -129,8 +130,11 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
   const ready = rows.filter(
     (r) => r.selected && r.original && r.releaseDate && !r.done && !existing(r),
   );
+  const invalidPage = ready.find(
+    (r) => r.sourcePage?.trim() && !sourcePageHost(r.sourcePage.trim()),
+  );
   async function publish() {
-    if (!ready.length || !type || !character || busy) return;
+    if (!ready.length || !type || !character || busy || invalidPage) return;
     setBusy(true);
     let productType = type;
     if (type === 'new') {
@@ -364,6 +368,20 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
                       value={r.appearanceKey}
                       onChange={(e) => change(r.id, { appearanceKey: e.target.value })}
                     />
+                    <input
+                      aria-label="商品来源链接"
+                      placeholder="商品来源链接（选填）"
+                      type="url"
+                      maxLength={2048}
+                      disabled={r.done}
+                      value={r.sourcePage ?? ''}
+                      onChange={(e) => change(r.id, { sourcePage: e.target.value })}
+                    />
+                    {r.sourcePage && sourcePageHost(r.sourcePage) && (
+                      <a target="_blank" rel="noopener noreferrer" href={r.sourcePage}>
+                        查看商品来源 ↗
+                      </a>
+                    )}
                   </div>
                   <div>
                     <input
@@ -424,10 +442,15 @@ export function CatalogImport({ data, reload }: { data: Snapshot; reload: () => 
                 </div>
               ))}
             </div>
+            {invalidPage && (
+              <p role="alert">
+                {invalidPage.id} 请填写 HTTPS 商品页面或公告链接，不能使用图片直链。
+              </p>
+            )}
             <button
               className="primary"
               type="button"
-              disabled={!ready.length || !type || !character}
+              disabled={!ready.length || !type || !character || !!invalidPage}
               onClick={publish}
             >
               已核准，{type === 'new' ? '新建「' + typeToCreate + '」并' : ''}发布 {ready.length} 款
